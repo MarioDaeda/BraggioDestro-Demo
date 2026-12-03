@@ -19,7 +19,8 @@ export interface TeamMember {
 
 export const TEAM: TeamMember[] = [
   { id: "luca", name: "Luca Bianchi", role: "Amministratore", color: "#0B3B8C" },
-  { id: "antonio", name: "Antonio Greco", role: "Collaboratore", color: "#1D5CD6" },
+  { id: "antonio", name: "Antonio Colucci", role: "Collaboratore", color: "#1D5CD6" },
+  { id: "elena", name: "Elena Bartoloni", role: "Collaboratrice", color: "#0F766E" },
   { id: "maria", name: "Maria Ricci", role: "Tutor, Fisica applicata", color: "#B45309" },
   { id: "piero", name: "Piero Conti", role: "Tutor, Metodo di studio", color: "#475569" },
 ];
@@ -100,7 +101,7 @@ export const ARCHIVE_VIDEOS: ArchiveVideo[] = [
       {
         id: "c-prova-1",
         authorId: "luca",
-        text: "@Antonio Greco questa è la sezione di cui parlavo: guarda da qui in poi.",
+        text: "@Antonio Colucci questa è la sezione di cui parlavo: guarda da qui in poi.",
         at: 4,
         when: "10 minuti fa",
         replies: [],
@@ -143,7 +144,7 @@ export const ARCHIVE_VIDEOS: ArchiveVideo[] = [
       {
         id: "c-staff-1",
         authorId: "luca",
-        text: "@Antonio Greco questa è la sezione di cui parlavo: da qui si decide la turnazione delle aule del sabato.",
+        text: "@Antonio Colucci questa è la sezione di cui parlavo: da qui si decide la turnazione delle aule del sabato.",
         at: 780,
         when: "2 ore fa",
         replies: [
