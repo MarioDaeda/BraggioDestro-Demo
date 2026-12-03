@@ -5,10 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { TopBar } from "@/components/jarvis/topbar";
 import { Sidebar, MobileSidebar } from "@/components/jarvis/sidebar";
 import { OrbitalNav } from "@/components/jarvis/orbital-nav";
-import { SectionHeader, SectionContent, SECTION_META } from "@/components/jarvis/section-panels";
+import { SectionHeader, SectionContent } from "@/components/jarvis/section-panels";
 import { AssistantDrawer } from "@/components/jarvis/assistant-drawer";
 import { CommandPalette } from "@/components/jarvis/command-palette";
-import { INFRA, type EntityId } from "@/lib/jarvis/data";
+import { type EntityId } from "@/lib/jarvis/data";
 
 /*
   ── JARVIS · Home "Nucleo orbitale" (mockup interattivo) ────────────────
@@ -36,26 +36,15 @@ function useIsWide() {
 
 function StatusBar() {
   return (
-    <footer className="z-30 flex h-8 shrink-0 items-center gap-4 overflow-x-auto border-t border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-bg)_88%,var(--jv-steel)_12%)] px-4">
-      {INFRA.map((s) => (
-        <span key={s.label} className="jv-label flex shrink-0 items-center gap-1.5">
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ background: s.ok ? "#B0CEE2" : "#E95D2C" }}
-            aria-hidden
-          />
-          {s.label}: <span className="text-[var(--jv-text-dim)]">{s.value}</span>
-        </span>
-      ))}
-      <span className="jv-label ml-auto shrink-0 opacity-70">
-        Mockup v1.1 · navigazione orbitale · dati fittizi · orario Roma
-      </span>
+    <footer className="z-30 flex h-8 shrink-0 items-center justify-center gap-2 border-t border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-bg)_88%,var(--jv-steel)_12%)] px-4">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#B0CEE2]" aria-hidden />
+      <span className="jv-label">Sistema operativo</span>
     </footer>
   );
 }
 
 export default function JarvisHome() {
-  const [entity, setEntity] = useState<EntityId>("TUTTI");
+  const [entity] = useState<EntityId>("TUTTI");
   const [activeNav, setActiveNav] = useState("home");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -102,20 +91,11 @@ export default function JarvisHome() {
   }, [activeNav]);
 
   const navigate = (id: string) => setActiveNav(id);
-  const contextTitle =
-    activeNav === "home"
-      ? "Nucleo · Navigazione orbitale"
-      : `Nucleo ▸ ${SECTION_META[activeNav]?.label ?? activeNav}`;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#1A2730] text-[#B0CEE2]">
       <TopBar
-        entity={entity}
-        onEntityChange={setEntity}
         onOpenPalette={() => setPaletteOpen(true)}
-        onToggleAssistant={() => setAssistantOpen((v) => !v)}
-        assistantOpen={assistantOpen}
-        contextTitle={contextTitle}
         onOpenMenu={() => setMobileNavOpen(true)}
       />
 
@@ -127,7 +107,6 @@ export default function JarvisHome() {
           <OrbitalNav
             active={activeNav}
             onNavigate={navigate}
-            entity={entity}
             listening={listening}
             onToggleListening={() => {
               setListening((v) => !v);

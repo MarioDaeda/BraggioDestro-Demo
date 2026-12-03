@@ -23,15 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { JarvisCore } from "./jarvis-core";
-import {
-  DEADLINES,
-  FINANCE_BY_ENTITY,
-  MEETINGS_TODAY,
-  OPERATIONS,
-  VIDEO_PIPELINE,
-  type EntityId,
-} from "@/lib/jarvis/data";
-import { fmtDate, fmtEURCompact, fmtWeekday, greeting } from "@/lib/jarvis/format";
+import { fmtDate, fmtWeekday, greeting } from "@/lib/jarvis/format";
 import { cn } from "@/lib/utils";
 
 /*
@@ -167,12 +159,13 @@ function SectorChip({
         aria-label={`${sector.label}. ${sector.desc}.`}
         aria-current={active ? "true" : undefined}
         className={cn(
-          "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-medium backdrop-blur-sm outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#B0CEE2] sm:px-3 sm:py-1.5 sm:text-[11.5px]",
+          "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#B0CEE2] sm:px-3 sm:py-1.5 sm:text-[11.5px]",
+          "shadow-[0_2px_10px_rgba(10,16,22,0.55)]",
           active
-            ? "border-[#E95D2C]/80 bg-[color-mix(in_oklab,var(--jv-orange)_18%,#1A2730)] text-[#E95D2C]"
+            ? "border-[#E95D2C]/90 bg-[#1A2730] text-[#E95D2C]"
             : hovered
-              ? "border-[#B0CEE2]/70 bg-[color-mix(in_oklab,var(--jv-ice)_14%,#1A2730)] text-[#B0CEE2]"
-              : "border-[var(--jv-border-strong)] bg-[color-mix(in_oklab,#1A2730_78%,transparent)] text-[var(--jv-text-dim)] hover:text-[#B0CEE2]",
+              ? "border-[#B0CEE2]/80 bg-[#1A2730] text-[#B0CEE2]"
+              : "border-[#B0CEE2]/35 bg-[#1A2730] text-[#B0CEE2]/85 hover:border-[#B0CEE2]/70 hover:text-[#B0CEE2]",
         )}
         animate={{ scale: hovered ? 1.08 : 1 }}
         transition={{ type: "spring", stiffness: 320, damping: 20 }}
@@ -310,13 +303,12 @@ function RingLayer({
 export interface OrbitalNavProps {
   active: string;
   onNavigate: (id: string) => void;
-  entity: EntityId;
   listening: boolean;
   onToggleListening: () => void;
   today: Date | null;
 }
 
-export function OrbitalNav({ active, onNavigate, entity, listening, onToggleListening, today }: OrbitalNavProps) {
+export function OrbitalNav({ active, onNavigate, listening, onToggleListening, today }: OrbitalNavProps) {
   const reduce = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -398,18 +390,6 @@ export function OrbitalNav({ active, onNavigate, entity, listening, onToggleList
   const depthPct = useTransform(depthSpring, (d) => Math.round(d * 100));
 
   const dimmed = active !== "home";
-
-  /* chip di riepilogo in fondo: scorciatoie verso i settori (elenco testuale) */
-  const fin = FINANCE_BY_ENTITY[entity];
-  const critiche = DEADLINES.filter((d) => d.level === "critica").length;
-  const prossima = MEETINGS_TODAY.find((m) => m.state === "prossima") ?? MEETINGS_TODAY[0];
-  const statChips: Array<{ id: string; label: string; value: string; hot?: boolean }> = [
-    { id: "finanza", label: "Margine libero · 30 gg", value: fmtEURCompact(fin.margineLibero) },
-    { id: "scadenze", label: "Scadenze attive", value: `${DEADLINES.length} · ${critiche} critica`, hot: critiche > 0 },
-    { id: "riunioni", label: "Prossima riunione", value: `${prossima.time} · ${prossima.place}` },
-    { id: "postazioni", label: "Postazioni oggi", value: `${OPERATIONS.postazioniAttive}/${OPERATIONS.postazioniTotali}` },
-    { id: "video", label: "Pipeline video", value: `${VIDEO_PIPELINE.inCoda + VIDEO_PIPELINE.inElaborazione} in lavorazione` },
-  ];
 
   return (
     <div
@@ -561,37 +541,6 @@ export function OrbitalNav({ active, onNavigate, entity, listening, onToggleList
         <p className="jv-label hidden !text-[9px] sm:block">
           Rotella · esplora la profondità — click su un settore · entra
         </p>
-      </motion.div>
-
-      {/* chip di riepilogo in basso: scorciatoie verso i settori */}
-      <motion.div
-        className="absolute inset-x-0 bottom-3 z-20 flex justify-center px-4"
-        animate={{ opacity: dimmed ? 0 : 1, y: dimmed ? 10 : 0 }}
-        transition={{ duration: 0.4 }}
-        style={{ pointerEvents: dimmed ? "none" : "auto" }}
-      >
-        <div className="flex max-w-full items-stretch gap-2 overflow-x-auto py-1">
-          {statChips.map((c) => (
-            <motion.button
-              key={c.id}
-              type="button"
-              onClick={() => onNavigate(c.id)}
-              whileHover={reduce ? undefined : { y: -2 }}
-              className="flex shrink-0 flex-col items-start gap-0.5 rounded-lg border border-[var(--jv-border)] bg-[color-mix(in_oklab,#1A2730_74%,transparent)] px-3 py-2 text-left backdrop-blur-sm outline-none transition-colors duration-200 hover:border-[var(--jv-border-strong)] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
-              aria-label={`${c.label}: ${c.value}. Apri la sezione.`}
-            >
-              <span className="jv-label flex items-center gap-1.5">
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ background: c.hot ? "#E95D2C" : "#B0CEE2" }}
-                  aria-hidden
-                />
-                {c.label}
-              </span>
-              <span className="jv-num text-[12.5px] font-medium text-[#B0CEE2]">{c.value}</span>
-            </motion.button>
-          ))}
-        </div>
       </motion.div>
 
       {/* cornice HUD con tacche d'angolo */}
