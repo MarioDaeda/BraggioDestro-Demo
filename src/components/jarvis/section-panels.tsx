@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
 import {
   ArrowLeft,
   Banknote,
@@ -15,7 +14,6 @@ import {
   Plus,
   Receipt,
   Repeat,
-  Settings,
   StickyNote,
   TriangleAlert,
   Undo2,
@@ -23,31 +21,28 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { RingChart } from "@/components/charts/ring-chart";
-import { Ring } from "@/components/charts/ring";
 import { FinanceWidget } from "./finance-widget";
-import { DeadlinesWidget } from "./deadlines-widget";
 import { VideoWidget } from "./video-widget";
 import {
   NAV_TREE,
   CRM_CONTACTS,
+  TAG_OF_ENTITY,
   MEETINGS_TODAY,
-  OPERATIONS,
-  SDI_INVOICES,
+  PERIMETER_TAGS,
   STATIONS,
-  type EntityId,
+  financeFrameForTags,
+  type TagId,
   type StationState,
 } from "@/lib/jarvis/data";
 import { fmtEUR } from "@/lib/jarvis/format";
 import { cn } from "@/lib/utils";
 
 /*
-  Contenuti delle sezioni della navigazione orbitale.
-  I widget Finanza / Scadenze / Archivio Video sono riusati dalla home;
-  qui i pannelli dedicati a Riunioni, Postazioni, CRM e Impostazioni.
-  Stessa disciplina della ricerca di usabilità: stati espliciti
-  (icona + etichetta, mai solo colore), dati fittizi coerenti con l'SRS.
+  Contenuti delle sezioni della navigazione orbitale (ALPHA).
+  Solo le azioni fondamentali: nessun dettaglio di sistema, nessuna
+  sezione oltre l'albero richiesto. Ogni elemento porta i TAG dei
+  perimetri (LBC, Genio, P.IVA, Privato) e reagisce al filtro tag:
+  la vista di default è la visione d'insieme di tutti i tag attivi.
 */
 
 /* ── Metadati delle sezioni (breadcrumb, icone, descrizioni) ─── */
@@ -181,11 +176,11 @@ export function SectionHeader({ id, onClose }: { id: string; onClose: () => void
 
 export function SectionContent({
   id,
-  entity,
+  tags,
   onNavigate,
 }: {
   id: string;
-  entity: EntityId;
+  tags: TagId[];
   onNavigate?: (id: string) => void;
 }) {
   let content: React.ReactNode = null;
@@ -197,27 +192,27 @@ export function SectionContent({
       content = <SectionOverview id={id} onNavigate={onNavigate} />;
       break;
     case "ufficio":
-      content = <UfficioPanel />;
+      content = <UfficioPanel tags={tags} />;
       break;
     /* Soldi */
     case "liquidita":
-      content = <FinanceWidget entity={entity} />;
+      content = <FinanceWidget frame={financeFrameForTags(tags)} />;
       break;
     case "fisco":
-      content = <FiscoPanel />;
+      content = <FiscoPanel tags={tags} />;
       break;
     case "costi-fissi":
-      content = <FixedCostsPanel />;
+      content = <FixedCostsPanel tags={tags} />;
       break;
     case "rimborsi":
-      content = <ReimbursementsPanel />;
+      content = <ReimbursementsPanel tags={tags} />;
       break;
     /* Riunioni */
     case "riunioni-future":
-      content = <MeetingsPanel />;
+      content = <MeetingsPanel tags={tags} />;
       break;
     case "riunioni-note":
-      content = <MeetingNotesPanel />;
+      content = <MeetingNotesPanel tags={tags} />;
       break;
     case "archivio-video":
       content = <VideoWidget />;
@@ -229,6 +224,43 @@ export function SectionContent({
   }
   /* Ogni pannello occupa l'intera larghezza della griglia della scheda HUD. */
   return <div className="col-span-12">{content}</div>;
+}
+
+/* ── Tag perimetri: chip compatto su ogni elemento ──────────────────── */
+
+function TagChip({ tags, className }: { tags: TagId[]; className?: string }) {
+  return (
+    <span className={cn("flex shrink-0 flex-wrap items-center gap-1", className)}>
+      {tags.map((t) => {
+        const tag = PERIMETER_TAGS.find((p) => p.id === t);
+        if (!tag) return null;
+        return (
+          <span
+            key={t}
+            title={tag.label}
+            className="jv-label flex items-center gap-1 whitespace-nowrap rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-1.5 py-0.5 !text-[9px]"
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: tag.color }} aria-hidden />
+            {tag.short}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/* Filtro per tag: un elemento è visibile se ha ALMENO un tag attivo. */
+function hasActiveTag(itemTags: readonly TagId[], active: TagId[]) {
+  return itemTags.some((t) => active.includes(t));
+}
+
+/* Stato vuoto del filtro (esplicito, mai un elenco che scompare a vuoto) */
+function FilterEmpty({ what }: { what: string }) {
+  return (
+    <li className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-4">
+      <span className="jv-label">{what} · nessun elemento per i perimetri selezionati</span>
+    </li>
+  );
 }
 
 /* ── Panoramica di una sezione: card delle sottocategorie (indentate) ── */
@@ -298,9 +330,7 @@ function SectionOverview({ id, onNavigate }: { id: string; onNavigate?: (id: str
   );
 }
 
-/* I widget Finanza / Scadenze / Video sono riusati dalla home (import in testa). */
-
-/* ── Riunioni e Zoom: timeline della giornata + elenco esplicito ─────── */
+/* ── Riunioni · Agenda di oggi: timeline + elenco esplicito ──────────── */
 
 const MEETING_STATE_META = {
   "in-corso": { label: "In corso", cls: "bg-[var(--jv-orange-soft)] text-[#E95D2C]", bar: "#E95D2C", dot: "bg-[#E95D2C]", pulse: true },
@@ -319,9 +349,10 @@ function minutes(time: string) {
   return h * 60 + m;
 }
 
-export function MeetingsPanel() {
-  const inCorso = MEETINGS_TODAY.filter((m) => m.state === "in-corso").length;
-  const daSpostare = MEETINGS_TODAY.filter((m) => m.state === "da-spostare").length;
+export function MeetingsPanel({ tags }: { tags: TagId[] }) {
+  const meetings = MEETINGS_TODAY.filter((m) => hasActiveTag(m.tags, tags));
+  const inCorso = meetings.filter((m) => m.state === "in-corso").length;
+  const daSpostare = meetings.filter((m) => m.state === "da-spostare").length;
 
   return (
     <section
@@ -335,7 +366,7 @@ export function MeetingsPanel() {
         </h2>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="jv-label rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1">
-            {MEETINGS_TODAY.length} riunioni
+            {meetings.length} riunioni
           </span>
           {inCorso > 0 && (
             <span className="jv-label flex items-center gap-1.5 rounded-full border border-[#E95D2C]/50 bg-[var(--jv-orange-soft)] px-2.5 py-1 !text-[#E95D2C]">
@@ -370,7 +401,7 @@ export function MeetingsPanel() {
             </div>
           ))}
           {/* blocchi riunioni */}
-          {MEETINGS_TODAY.map((m, i) => {
+          {meetings.map((m, i) => {
             const meta = MEETING_STATE_META[m.state];
             const left = ((minutes(m.time) - DAY_START) / DAY_SPAN) * 100;
             const width = ((DURATION_MIN[m.duration] ?? 60) / DAY_SPAN) * 100;
@@ -401,7 +432,7 @@ export function MeetingsPanel() {
 
       {/* elenco esplicito */}
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        {MEETINGS_TODAY.map((m, i) => {
+        {meetings.map((m, i) => {
           const meta = MEETING_STATE_META[m.state];
           return (
             <motion.li
@@ -423,6 +454,7 @@ export function MeetingsPanel() {
                   {m.tutor} · {m.place} · {m.duration}
                 </span>
               </span>
+              <TagChip tags={m.tags} className="hidden xl:flex" />
               <span
                 className={cn(
                   "flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[10.5px] font-semibold",
@@ -441,12 +473,13 @@ export function MeetingsPanel() {
             </motion.li>
           );
         })}
+        {meetings.length === 0 && <FilterEmpty what="Agenda di oggi" />}
       </ul>
     </section>
   );
 }
 
-/* ── Postazioni: anelli Bklit + mosaico delle 7 postazioni ───────────── */
+/* ── Ufficio · Postazioni e aule: mosaico degli spazi ────────────────── */
 
 const STATION_STATE_META: Record<StationState, { label: string; dot: string; cls: string; border: string }> = {
   occupata: { label: "Occupata", dot: "bg-[#E95D2C]", cls: "text-[#E95D2C]", border: "border-[#E95D2C]/45" },
@@ -454,19 +487,11 @@ const STATION_STATE_META: Record<StationState, { label: string; dot: string; cls
   libera: { label: "Libera", dot: "bg-[#45586C]", cls: "text-[var(--jv-text-dim)]", border: "border-[var(--jv-border)]" },
 };
 
-const RING_LEGEND: Record<string, string> = {
-  "Postazioni occupate": "Postazioni",
-  "Occupazione settimana": "Occupazione sett.",
-  "Tutor attivi": "Tutor attivi",
-};
-
-export function StationsPanel() {
-  const [hovered, setHovered] = useState<number | null>(null);
-  const hoverData = hovered !== null ? OPERATIONS.ring[hovered] : null;
-
+export function StationsPanel({ tags }: { tags: TagId[] }) {
+  const stations = STATIONS.filter((st) => hasActiveTag(st.tags, tags));
   return (
     <section
-      aria-label="Postazioni: occupazione in tempo reale"
+      aria-label="Postazioni e aule: stato degli spazi"
       className="jv-panel jv-corners flex flex-col p-5"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -475,366 +500,119 @@ export function StationsPanel() {
           Postazioni e aule
         </h2>
         <span className="jv-label">
-          {OPERATIONS.tutorAttivi}/{OPERATIONS.tutorTotali} tutor attivi · {OPERATIONS.eventiMese} eventi mese
+          {stations.filter((s) => s.state === "occupata").length} occupate · {stations.filter((s) => s.state === "prenotata").length} prenotate · {stations.filter((s) => s.state === "libera").length} libere
         </span>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-5 xl:grid-cols-[200px_minmax(0,1fr)]">
-        {/* anelli Bklit */}
-        <div className="flex flex-col items-center justify-center gap-3">
-          <div className="relative" style={{ width: 176, height: 176 }}>
-            <RingChart
-              data={OPERATIONS.ring}
-              size={176}
-              strokeWidth={11}
-              ringGap={5}
-              baseInnerRadius={46}
-              onHoverChange={setHovered}
-            >
-              {OPERATIONS.ring.map((r, i) => (
-                <Ring key={r.label} index={i} />
-              ))}
-            </RingChart>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center leading-tight">
-              {hoverData ? (
-                <>
-                  <span className="jv-num text-[22px] font-bold text-[#B0CEE2]">
-                    {hoverData.value}
-                    <span className="text-[13px] text-[var(--jv-text-faint)]"> / {hoverData.maxValue}</span>
-                  </span>
-                  <span className="jv-label mt-1 max-w-[96px] text-center !text-[9px]">
-                    {RING_LEGEND[hoverData.label] ?? hoverData.label}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="jv-num text-[22px] font-bold text-[#B0CEE2]">
-                    {OPERATIONS.occupancySettimana}%
-                  </span>
-                  <span className="jv-label mt-1 max-w-[96px] text-center !text-[9px]">Occupazione sett.</span>
-                </>
+      {/* mosaico postazioni */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
+        {stations.map((st, i) => {
+          const meta = STATION_STATE_META[st.state];
+          return (
+            <motion.div
+              key={st.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.12 + i * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                "flex flex-col gap-1 rounded-lg border bg-[var(--jv-inset)] px-3 py-2.5",
+                meta.border,
               )}
-            </div>
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-[12.5px] font-semibold text-[#B0CEE2]">
+                  <motion.span
+                    className={cn("h-1.5 w-1.5 rounded-full", meta.dot)}
+                    animate={st.state === "occupata" ? { opacity: [1, 0.4, 1] } : {}}
+                    transition={{ duration: 1.8, repeat: Infinity }}
+                    aria-hidden
+                  />
+                  {st.label}
+                </span>
+                <span className={cn("jv-label !text-[9px]", meta.cls)}>{meta.label}</span>
+              </div>
+              <p className="text-[11px] leading-snug text-[var(--jv-text-dim)]">{st.detail}</p>
+              <TagChip tags={st.tags} className="mt-0.5" />
+            </motion.div>
+          );
+        })}
+        {stations.length === 0 && (
+          <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-4 sm:col-span-2 2xl:col-span-3">
+            <span className="jv-label">Postazioni · nessuna per i perimetri selezionati</span>
           </div>
-          <ul className="w-[176px] space-y-1">
-            {OPERATIONS.ring.map((r) => (
-              <li key={r.label} className="flex items-center justify-between gap-2 text-[11.5px]">
-                <span className="flex items-center gap-1.5 text-[var(--jv-text-dim)]">
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: r.color }} aria-hidden />
-                  {RING_LEGEND[r.label] ?? r.label}
-                </span>
-                <span className="jv-num text-[#B0CEE2]">
-                  {r.value}/{r.maxValue}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* mosaico postazioni */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
-          {STATIONS.map((st, i) => {
-            const meta = STATION_STATE_META[st.state];
-            return (
-              <motion.div
-                key={st.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.12 + i * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className={cn(
-                  "flex flex-col gap-1 rounded-lg border bg-[var(--jv-inset)] px-3 py-2.5",
-                  meta.border,
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-[12.5px] font-semibold text-[#B0CEE2]">
-                    <motion.span
-                      className={cn("h-1.5 w-1.5 rounded-full", meta.dot)}
-                      animate={st.state === "occupata" ? { opacity: [1, 0.4, 1] } : {}}
-                      transition={{ duration: 1.8, repeat: Infinity }}
-                      aria-hidden
-                    />
-                    {st.label}
-                  </span>
-                  <span className={cn("jv-label !text-[9px]", meta.cls)}>{meta.label}</span>
-                </div>
-                <p className="text-[11px] leading-snug text-[var(--jv-text-dim)]">{st.detail}</p>
-              </motion.div>
-            );
-          })}
-        </div>
+        )}
       </div>
     </section>
   );
 }
 
-/* ── CRM: contatti chiave + fatture SDI recenti ──────────────────────── */
+/* ── Ufficio · Collaboratori e contatti ─────────────────────────────── */
 
-const SDI_STATUS = {
-  accettata: { label: "Accettata", cls: "bg-[rgba(69,88,108,0.22)] text-[var(--jv-text-dim)]" },
-  "in-invio": { label: "In invio SDI", cls: "bg-[var(--jv-orange-soft)] text-[#E95D2C]" },
-  "da-registrare": { label: "Da registrare", cls: "bg-[var(--jv-rust-soft)] text-[#E95D2C]" },
-} as const;
-
-const ENTITY_DOT: Record<EntityId, string> = {
-  TUTTI: "#B0CEE2",
-  GENIO_SRL: "#B0CEE2",
-  LBC_HOLDING: "#45586C",
-  PIVA_TITOLARE: "#E95D2C",
-  PRIVATO: "#A63E1B",
-};
-
-export function CrmPanel() {
+export function CrmPanel({ tags }: { tags: TagId[] }) {
+  const contacts = CRM_CONTACTS.filter((c) => hasActiveTag([TAG_OF_ENTITY[c.entity]], tags));
   return (
-    <section aria-label="CRM: contatti e fatturazione" className="jv-panel jv-corners flex flex-col p-5">
+    <section aria-label="Collaboratori e contatti" className="jv-panel jv-corners flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
           <Users className="h-4 w-4 text-[#E95D2C]" aria-hidden />
-          Contatti e fatturazione
+          Collaboratori e contatti
         </h2>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--jv-border-strong)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--jv-text-dim)] outline-none transition-colors hover:border-[#B0CEE2]/50 hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+        <button
+          type="button"
+          className="flex items-center gap-1.5 rounded-lg border border-[var(--jv-border-strong)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--jv-text-dim)] outline-none transition-colors hover:border-[#B0CEE2]/50 hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden /> Nuovo contatto
+        </button>
+      </div>
+
+      <p className="jv-label mb-2">Contatti chiave · {contacts.length}</p>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {contacts.map((c, i) => (
+          <motion.li
+            key={c.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 + i * 0.07, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="flex items-center gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5 transition-colors hover:border-[var(--jv-border-strong)]"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden /> Nuovo contatto
-          </button>
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--jv-border-strong)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--jv-text-dim)] outline-none transition-colors hover:border-[#B0CEE2]/50 hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
-          >
-            <Receipt className="h-3.5 w-3.5" aria-hidden /> Nuova fattura
-          </button>
-        </div>
-      </div>
-
-      <div className="grid flex-1 grid-cols-1 gap-5 xl:grid-cols-2">
-        {/* contatti */}
-        <div>
-          <p className="jv-label mb-2">Contatti chiave · {CRM_CONTACTS.length}</p>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            {CRM_CONTACTS.map((c, i) => (
-              <motion.li
-                key={c.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + i * 0.07, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5 transition-colors hover:border-[var(--jv-border-strong)]"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--jv-ice)_16%,transparent)] font-display text-[12px] font-bold text-[#B0CEE2]">
-                  {c.name.split(" ").map((w) => w[0]).join("")}
-                </span>
-                <span className="min-w-0 flex-1 leading-tight">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[12.5px] font-medium text-[#B0CEE2]">{c.name}</span>
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{ background: ENTITY_DOT[c.entity] }}
-                      title={c.entity.replace("_", " ")}
-                      aria-hidden
-                    />
-                  </span>
-                  <span className="jv-label mt-0.5 block truncate">
-                    {c.role} · {c.events}
-                  </span>
-                </span>
-              </motion.li>
-            ))}
-          </ul>
-        </div>
-
-        {/* fatture SDI */}
-        <div>
-          <p className="jv-label mb-2">Fatture SDI recenti</p>
-          <ul className="grid grid-cols-1 gap-2">
-            {SDI_INVOICES.map((f, i) => {
-              const st = SDI_STATUS[f.status];
-              return (
-                <motion.li
-                  key={f.id}
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.15 + i * 0.07, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex items-center gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5 transition-colors hover:border-[var(--jv-border-strong)]"
-                >
-                  <span className="jv-num w-[92px] shrink-0 text-[11.5px] font-semibold text-[#B0CEE2]">{f.id}</span>
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block truncate text-[12.5px] text-[#B0CEE2]">{f.subject}</span>
-                    <span className="jv-label mt-0.5 block">emessa {f.issued}</span>
-                  </span>
-                  <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">{fmtEUR(f.amount)}</span>
-                  <span className={cn("jv-label shrink-0 rounded-full px-2 py-1", st.cls)}>{st.label}</span>
-                </motion.li>
-              );
-            })}
-          </ul>
-          <p className="jv-label mt-3 leading-relaxed">
-            La fatturazione elettronica passa dal server 24/7 cliente · sincronizzazione SDI 08:41
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ── Impostazioni: preferenze, notifiche, sicurezza, sistema ─────────── */
-
-function SettingRow({
-  label,
-  desc,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  desc: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange?: (v: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5">
-      <span className="min-w-0 leading-tight">
-        <span className="block text-[12.5px] font-medium text-[#B0CEE2]">{label}</span>
-        <span className="jv-label mt-0.5 block leading-relaxed normal-case">{desc}</span>
-      </span>
-      <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} aria-label={label} />
-    </div>
-  );
-}
-
-export function SettingsPanel() {
-  const [ascoltoContinuo, setAscoltoContinuo] = useState(false);
-  const [notificheTelegram, setNotificheTelegram] = useState(true);
-  const [emailMattina, setEmailMattina] = useState(false);
-  const [promemoria, setPromemoria] = useState(true);
-
-  return (
-    <section aria-label="Impostazioni di sistema" className="jv-panel jv-corners flex flex-col p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
-          <Settings className="h-4 w-4 text-[#E95D2C]" aria-hidden />
-          Impostazioni
-        </h2>
-        <span className="jv-label">Interfaccia italiana · fuso Europe/Roma · tema fisso</span>
-      </div>
-
-      <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
-        {/* Assistente */}
-        <div className="flex flex-col gap-2">
-          <p className="jv-label">Assistente vocale</p>
-          <SettingRow
-            label="Ascolto continuo"
-            desc="Il nucleo resta in ascolto tra un comando e l'altro."
-            checked={ascoltoContinuo}
-            onChange={setAscoltoContinuo}
-          />
-          <SettingRow
-            label="Conferma azioni critiche"
-            desc="Sempre richiesta (contratto di esecuzione, SRS RF-5.6)."
-            checked
-            disabled
-          />
-          <SettingRow
-            label="Risposte solo dai dati delle API"
-            desc="Nessuna invenzione: ogni cifra cita la fonte (SRS RF-5.6.3)."
-            checked
-            disabled
-          />
-        </div>
-
-        {/* Notifiche */}
-        <div className="flex flex-col gap-2">
-          <p className="jv-label">Notifiche</p>
-          <SettingRow
-            label="Telegram"
-            desc="Avvisi di criticità e promemoria sul canale del Titolare."
-            checked={notificheTelegram}
-            onChange={setNotificheTelegram}
-          />
-          <SettingRow
-            label="Riepilogo email 07:30"
-            desc="Agenda e scadenze del giorno, prima di aprire il browser."
-            checked={emailMattina}
-            onChange={setEmailMattina}
-          />
-          <SettingRow
-            label="Promemoria H−24"
-            desc="Anticipa di 24 ore ogni scadenza con importo e azione."
-            checked={promemoria}
-            onChange={setPromemoria}
-          />
-        </div>
-
-        {/* Sicurezza */}
-        <div className="flex flex-col gap-2">
-          <p className="jv-label">Sicurezza</p>
-          <SettingRow
-            label="Registrazione accessi"
-            desc="Ogni accesso e azione critica viene registrata."
-            checked
-            disabled
-          />
-          <SettingRow
-            label="Solo rete locale"
-            desc="I servizi restano sulla rete del cliente: nessuna porta aperta."
-            checked
-            disabled
-          />
-          <div className="rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5">
-            <p className="jv-label leading-relaxed normal-case">
-              Dati su hardware cliente · backup giornaliero 03:00 · autenticazione a due fattori attiva per il ruolo Owner.
-            </p>
-          </div>
-        </div>
-
-        {/* Sistema */}
-        <div className="flex flex-col gap-2">
-          <p className="jv-label">Sistema</p>
-          {[
-            { k: "Server 24/7", v: "online" },
-            { k: "NAS archivio video", v: "3,84 / 8 TB usati" },
-            { k: "GPU trascrizioni", v: "libera 62%" },
-            { k: "SDI fatture", v: "sincronizzato 08:41" },
-            { k: "Backup", v: "completato 03:00" },
-          ].map((row) => (
-            <div
-              key={row.k}
-              className="flex items-center justify-between gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5"
-            >
-              <span className="text-[12.5px] font-medium text-[#B0CEE2]">{row.k}</span>
-              <span className="jv-num flex items-center gap-1.5 text-[12px] text-[var(--jv-text-dim)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#B0CEE2]" aria-hidden />
-                {row.v}
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--jv-ice)_16%,transparent)] font-display text-[12px] font-bold text-[#B0CEE2]">
+              {c.name.split(" ").map((w) => w[0]).join("")}
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[12.5px] font-medium text-[#B0CEE2]">{c.name}</span>
+              <span className="jv-label mt-0.5 block truncate">
+                {c.role} · {c.events}
               </span>
-            </div>
-          ))}
-        </div>
-      </div>
+            </span>
+            <TagChip tags={[TAG_OF_ENTITY[c.entity]]} />
+          </motion.li>
+        ))}
+        {contacts.length === 0 && <FilterEmpty what="Contatti" />}
+      </ul>
     </section>
   );
 }
 
-/* ── Ufficio e collaboratori: postazioni + CRM affiancati ───────────── */
+/* ── Ufficio e collaboratori: postazioni + contatti ─────────────────── */
 
-function UfficioPanel() {
+function UfficioPanel({ tags }: { tags: TagId[] }) {
   return (
     <div className="flex flex-col gap-4">
-      <StationsPanel />
-      <CrmPanel />
+      <StationsPanel tags={tags} />
+      <CrmPanel tags={tags} />
     </div>
   );
 }
 
 /* ── Soldi · Fisco: adempimenti e versamenti ────────────────────────── */
 
-const FISCO_ROWS = [
-  { name: "F24 · IVA 4° trimestre", due: "16/12/2026", amount: 4180.0, state: "da-pagare" },
-  { name: "Ritenute dipendenti · novembre", due: "16/12/2026", amount: 1120.0, state: "da-pagare" },
-  { name: "INPS contributi · novembre", due: "20/12/2026", amount: 890.0, state: "da-pagare" },
-  { name: "Acconto IRPEF 2026", due: "30/05/2026", amount: 2760.0, state: "pagato" },
-  { name: "Nota spese Genio · novembre", due: "05/12/2026", amount: 0, state: "inviata" },
-] as const;
+const FISCO_ROWS: Array<{ name: string; due: string; amount: number; state: "da-pagare" | "pagato" | "inviata"; tags: TagId[] }> = [
+  { name: "F24 · IVA 4° trimestre", due: "16/12/2026", amount: 4180.0, state: "da-pagare", tags: ["GENIO"] },
+  { name: "Ritenute dipendenti · novembre", due: "16/12/2026", amount: 1120.0, state: "da-pagare", tags: ["GENIO"] },
+  { name: "INPS contributi · novembre", due: "20/12/2026", amount: 890.0, state: "da-pagare", tags: ["PIVA"] },
+  { name: "Acconto IRPEF 2026", due: "30/05/2026", amount: 2760.0, state: "pagato", tags: ["PIVA"] },
+  { name: "Consulenza fiscale LBC", due: "10/12/2026", amount: 450.0, state: "da-pagare", tags: ["LBC"] },
+];
 
 const FISCO_STATE = {
   "da-pagare": { label: "Da pagare", cls: "bg-[var(--jv-orange-soft)] text-[#E95D2C]" },
@@ -842,8 +620,9 @@ const FISCO_STATE = {
   inviata: { label: "Inviata", cls: "bg-[rgba(176,206,226,0.12)] text-[#B0CEE2]" },
 } as const;
 
-function FiscoPanel() {
-  const daPagare = FISCO_ROWS.filter((r) => r.state === "da-pagare").reduce((s, r) => s + r.amount, 0);
+function FiscoPanel({ tags }: { tags: TagId[] }) {
+  const rows = FISCO_ROWS.filter((r) => hasActiveTag(r.tags, tags));
+  const daPagare = rows.filter((r) => r.state === "da-pagare").reduce((s, r) => s + r.amount, 0);
   return (
     <section aria-label="Fisco: adempimenti e versamenti" className="jv-panel jv-corners flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -856,7 +635,7 @@ function FiscoPanel() {
         </span>
       </div>
       <ul className="grid grid-cols-1 gap-2">
-        {FISCO_ROWS.map((r, i) => {
+        {rows.map((r, i) => {
           const st = FISCO_STATE[r.state];
           return (
             <motion.li
@@ -870,6 +649,7 @@ function FiscoPanel() {
                 <span className="block truncate text-[12.5px] font-medium text-[#B0CEE2]">{r.name}</span>
                 <span className="jv-label mt-0.5 block">scadenza {r.due}</span>
               </span>
+              <TagChip tags={r.tags} className="hidden sm:flex" />
               <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">
                 {r.amount > 0 ? fmtEUR(r.amount) : "—"}
               </span>
@@ -877,6 +657,7 @@ function FiscoPanel() {
             </motion.li>
           );
         })}
+        {rows.length === 0 && <FilterEmpty what="Adempimenti" />}
       </ul>
       <p className="jv-label mt-3 leading-relaxed">
         Promemoria H−24 via Telegram prima di ogni scadenza · gli importi citano sempre la fonte (SRS RF-5.6.3).
@@ -887,16 +668,19 @@ function FiscoPanel() {
 
 /* ── Soldi · Costi fissi: impegni mensili ricorrenti ────────────────── */
 
-const FIXED_COSTS = [
-  { name: "Collaboratori tutor", amount: 6800, note: "6 collaboratori · contratti mensili" },
-  { name: "Affitto aule e sede", amount: 1200, note: "contratto fino a 12/2027" },
-  { name: "Canoni software", amount: 340, note: "Genio, Zoom, Adobe CC, dominio" },
-  { name: "Utenze e connettività", amount: 210, note: "fibra simmetrica 1 Gbps" },
-] as const;
+const FIXED_COSTS: Array<{ name: string; amount: number; note: string; tags: TagId[] }> = [
+  { name: "Collaboratori tutor", amount: 6800, note: "6 collaboratori · contratti mensili", tags: ["GENIO"] },
+  { name: "Affitto aule e sede", amount: 1200, note: "contratto fino a 12/2027", tags: ["GENIO"] },
+  { name: "Canoni software", amount: 340, note: "Genio, Zoom, Adobe CC, dominio", tags: ["GENIO", "LBC", "PIVA"] },
+  { name: "Utenze e connettività", amount: 210, note: "fibra simmetrica 1 Gbps", tags: ["GENIO"] },
+  { name: "Abbonamento catalogo video LBC", amount: 800, note: "canone mensile archivio", tags: ["LBC"] },
+  { name: "Affitti e utenze personali", amount: 1850, note: "ufficio, depositi e abitazione", tags: ["PRIVATO"] },
+];
 
-function FixedCostsPanel() {
-  const total = FIXED_COSTS.reduce((s, r) => s + r.amount, 0);
-  const max = Math.max(...FIXED_COSTS.map((r) => r.amount));
+function FixedCostsPanel({ tags }: { tags: TagId[] }) {
+  const rows = FIXED_COSTS.filter((r) => hasActiveTag(r.tags, tags));
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const max = Math.max(...rows.map((r) => r.amount), 1);
   return (
     <section aria-label="Costi fissi mensili" className="jv-panel jv-corners flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -909,7 +693,7 @@ function FixedCostsPanel() {
         </span>
       </div>
       <ul className="grid grid-cols-1 gap-2">
-        {FIXED_COSTS.map((r, i) => (
+        {rows.map((r, i) => (
           <motion.li
             key={r.name}
             initial={{ opacity: 0, x: 12 }}
@@ -922,6 +706,7 @@ function FixedCostsPanel() {
                 <span className="block truncate text-[12.5px] font-medium text-[#B0CEE2]">{r.name}</span>
                 <span className="jv-label mt-0.5 block">{r.note}</span>
               </span>
+              <TagChip tags={r.tags} className="hidden sm:flex" />
               <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">{fmtEUR(r.amount)}</span>
             </div>
             {/* barra proporzionale: la lunghezza è il dato */}
@@ -936,6 +721,7 @@ function FixedCostsPanel() {
             </div>
           </motion.li>
         ))}
+        {rows.length === 0 && <FilterEmpty what="Impegni mensili" />}
       </ul>
     </section>
   );
@@ -943,20 +729,22 @@ function FixedCostsPanel() {
 
 /* ── Soldi · Rimborsi: note spese dei collaboratori ─────────────────── */
 
-const REIMBURSEMENTS = [
-  { who: "Luca Bianchi", what: "Trasferta corso · Bergamo", amount: 86.4, date: "28/11/2026", state: "rimborsato" },
-  { who: "Maria Ricci", what: "Carburante · novembre", amount: 124.0, date: "01/12/2026", state: "in-attesa" },
-  { who: "Maria Ricci", what: "Materiale didattico", amount: 58.9, date: "02/12/2026", state: "in-attesa" },
-  { who: "Piero Conti", what: "Cena team QBR", amount: 74.5, date: "25/11/2026", state: "rimborsato" },
-] as const;
+const REIMBURSEMENTS: Array<{ who: string; what: string; amount: number; date: string; state: "rimborsato" | "in-attesa"; tags: TagId[] }> = [
+  { who: "Luca Bianchi", what: "Trasferta corso · Bergamo", amount: 86.4, date: "28/11/2026", state: "rimborsato", tags: ["GENIO"] },
+  { who: "Maria Ricci", what: "Carburante · novembre", amount: 124.0, date: "01/12/2026", state: "in-attesa", tags: ["GENIO"] },
+  { who: "Maria Ricci", what: "Materiale didattico", amount: 58.9, date: "02/12/2026", state: "in-attesa", tags: ["GENIO"] },
+  { who: "Elena Ferrari", what: "Trasferta consultazione · Milano", amount: 96.0, date: "27/11/2026", state: "in-attesa", tags: ["LBC"] },
+  { who: "Mario Rossi", what: "Cena team QBR", amount: 74.5, date: "25/11/2026", state: "rimborsato", tags: ["LBC"] },
+];
 
 const REIMB_STATE = {
   rimborsato: { label: "Rimborsato", cls: "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[var(--jv-text-dim)]" },
   "in-attesa": { label: "In attesa", cls: "bg-[rgba(176,206,226,0.12)] text-[#B0CEE2]" },
 } as const;
 
-function ReimbursementsPanel() {
-  const inAttesa = REIMBURSEMENTS.filter((r) => r.state === "in-attesa").reduce((s, r) => s + r.amount, 0);
+function ReimbursementsPanel({ tags }: { tags: TagId[] }) {
+  const rows = REIMBURSEMENTS.filter((r) => hasActiveTag(r.tags, tags));
+  const inAttesa = rows.filter((r) => r.state === "in-attesa").reduce((s, r) => s + r.amount, 0);
   return (
     <section aria-label="Rimborsi: note spese" className="jv-panel jv-corners flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -969,7 +757,7 @@ function ReimbursementsPanel() {
         </span>
       </div>
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        {REIMBURSEMENTS.map((r, i) => {
+        {rows.map((r, i) => {
           const st = REIMB_STATE[r.state];
           return (
             <motion.li
@@ -985,11 +773,13 @@ function ReimbursementsPanel() {
                   {r.who} · presentata il {r.date}
                 </span>
               </span>
+              <TagChip tags={r.tags} className="hidden xl:flex" />
               <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">{fmtEUR(r.amount)}</span>
               <span className={cn("jv-label shrink-0 rounded-full px-2 py-1", st.cls)}>{st.label}</span>
             </motion.li>
           );
         })}
+        {rows.length === 0 && <FilterEmpty what="Note spese" />}
       </ul>
       <p className="jv-label mt-3 leading-relaxed">
         Le note spese arrivano da Telegram (foto + importo) e restano in attesa di conferma esplicita del Titolare.
@@ -1000,28 +790,32 @@ function ReimbursementsPanel() {
 
 /* ── Riunioni · Note: decisioni e azioni dalle trascrizioni ─────────── */
 
-const MEETING_NOTES = [
+const MEETING_NOTES: Array<{ meeting: string; date: string; decisions: string; actions: string; tags: TagId[] }> = [
   {
     meeting: "QBR LBC · novembre",
     date: "03/12/2026",
     decisions: "Ridurre il lead time delle trascrizioni sotto le 48 ore.",
     actions: "Kanban dedicato sulla pipeline video · owner: JARVIS monitor",
+    tags: ["LBC"],
   },
   {
     meeting: "Staff mensile",
     date: "28/11/2026",
     decisions: "Nuova tutor di matematica dal 12 gennaio.",
     actions: "Aggiornare il pannello Genio e le aule di sabato",
+    tags: ["GENIO"],
   },
   {
     meeting: "Kickoff Monitor Braggio 2.0",
     date: "21/11/2026",
     decisions: "Ridisegno della dashboard di monitoraggio.",
     actions: "API pronte · UI in pianificazione",
+    tags: ["GENIO", "LBC"],
   },
 ];
 
-function MeetingNotesPanel() {
+function MeetingNotesPanel({ tags }: { tags: TagId[] }) {
+  const notes = MEETING_NOTES.filter((n) => hasActiveTag(n.tags, tags));
   return (
     <section aria-label="Note sulle riunioni" className="jv-panel jv-corners flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -1034,7 +828,7 @@ function MeetingNotesPanel() {
         </span>
       </div>
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {MEETING_NOTES.map((n, i) => (
+        {notes.map((n, i) => (
           <motion.li
             key={n.meeting}
             initial={{ opacity: 0, y: 10 }}
@@ -1046,6 +840,7 @@ function MeetingNotesPanel() {
               <span className="truncate text-[13px] font-semibold text-[#B0CEE2]">{n.meeting}</span>
               <span className="jv-label shrink-0">{n.date}</span>
             </div>
+            <TagChip tags={n.tags} />
             <p className="text-[12.5px] leading-relaxed text-[var(--jv-text-dim)]">
               <span className="font-semibold text-[#B0CEE2]">Decisione · </span>
               {n.decisions}
@@ -1056,6 +851,7 @@ function MeetingNotesPanel() {
             </p>
           </motion.li>
         ))}
+        {notes.length === 0 && <FilterEmpty what="Note di riunione" />}
       </ul>
     </section>
   );

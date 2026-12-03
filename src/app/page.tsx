@@ -6,19 +6,21 @@ import { TopBar } from "@/components/jarvis/topbar";
 import { Sidebar, MobileSidebar } from "@/components/jarvis/sidebar";
 import { OrbitalNav } from "@/components/jarvis/orbital-nav";
 import { SectionHeader, SectionContent } from "@/components/jarvis/section-panels";
+import { SectionToolbar } from "@/components/jarvis/section-toolbar";
 import { AssistantDrawer } from "@/components/jarvis/assistant-drawer";
 import { CommandPalette } from "@/components/jarvis/command-palette";
-import { type EntityId } from "@/lib/jarvis/data";
+import { ALL_TAG_IDS, NAV_TREE, type TagId } from "@/lib/jarvis/data";
 
 /*
-  ── JARVIS · Home "Nucleo orbitale" (mockup interattivo) ────────────────
-  Schermata unica esplorabile in modo tridimensionale e circolare:
-  i cerchi concentrici dell'art direction SONO la navigazione (settori
-  cliccabili sull'anello ruggine = blocco operativo, sull'anello arancio =
-  coordinate di controllo, nucleo ghiaccio = posizione attuale).
-  La barra laterale resta come elenco testuale di supporto, sincronizzata
-  coi settori; i contenuti di ogni sezione galleggiano come schede HUD
-  sopra la scena attenuata (tuffo nel settore scelto).
+  ── JARVIS · Home "Nucleo orbitale" (mockup interattivo, ALPHA) ─────────
+  L'ellisse 16:9 È la navigazione: anello esterno = 4 macro aree,
+  anello interno = sottocategorie dell'area in evidenza, nucleo = posizione
+  attuale. Modello di navigazione:
+  · click su un'area → si apre al centro con le sue sottocategorie;
+  · click su un'altra area → si apre quella;
+  · RICLICK sull'area attiva → si torna alle sole 4 macro aree (nucleo).
+  I 4 perimetri (LBC, Genio, P.IVA, Privato) sono TAG: visione d'insieme
+  di default, filtro opzionale nella toolbar della scheda HUD.
   Scenario dati: mercoledì 03/12/2026, vista OWNER, dati fittizi SRS.
 */
 
@@ -44,8 +46,9 @@ function StatusBar() {
 }
 
 export default function JarvisHome() {
-  const [entity] = useState<EntityId>("TUTTI");
   const [activeNav, setActiveNav] = useState("home");
+  /* Tag perimetri: la vista di default è la visione d'insieme (tutti attivi). */
+  const [activeTags, setActiveTags] = useState<TagId[]>(ALL_TAG_IDS);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -90,7 +93,11 @@ export default function JarvisHome() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeNav]);
 
-  const navigate = (id: string) => setActiveNav(id);
+  /* Navigazione: le macro aree SONO un toggle — ricliccare l'area attiva
+     (o una delle altre dopo essere entrati) riporta alle 4 macro aree. */
+  const MACRO_IDS = new Set(NAV_TREE.map((s) => s.id));
+  const navigate = (id: string) =>
+    setActiveNav((prev) => (prev === id && MACRO_IDS.has(id) ? "home" : id));
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#1A2730] text-[#B0CEE2]">
@@ -127,9 +134,16 @@ export default function JarvisHome() {
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               >
                 <SectionHeader id={activeNav} onClose={() => setActiveNav("home")} />
+                {/* Macro aree sempre raggiungibili + filtro tag perimetri */}
+                <SectionToolbar
+                  active={activeNav}
+                  onNavigate={navigate}
+                  tags={activeTags}
+                  onTagsChange={setActiveTags}
+                />
                 <div className="min-h-0 flex-1 overflow-y-auto pb-1 pr-0.5">
                   <div className="mx-auto grid max-w-[1240px] grid-cols-12 gap-4">
-                    <SectionContent id={activeNav} entity={entity} onNavigate={navigate} />
+                    <SectionContent id={activeNav} tags={activeTags} onNavigate={navigate} />
                   </div>
                 </div>
               </motion.div>

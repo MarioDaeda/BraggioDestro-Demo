@@ -25,6 +25,45 @@ export const ENTITIES: Entity[] = [
   { id: "PRIVATO", label: "Sfera privata del Titolare", short: "Privato", color: "#A63E1B", balance: 5_230 },
 ];
 
+/* ── Tag dei perimetri (alpha, modello Notion: un solo utente Owner) ───
+   I 4 perimetri NON sono un contesto da selezionare: sono TAG che
+   etichettano ogni informazione. La vista di default è la visione
+   d'insieme (tutti i tag attivi); il filtro mostra solo alcuni tag. */
+
+export type TagId = "LBC" | "GENIO" | "PIVA" | "PRIVATO";
+
+export interface PerimeterTag {
+  id: TagId;
+  label: string;
+  short: string;
+  color: string; // dot colore, dalla palette
+}
+
+export const PERIMETER_TAGS: PerimeterTag[] = [
+  { id: "LBC", label: "LBC (Holding)", short: "LBC", color: "#45586C" },
+  { id: "GENIO", label: "Genio Studio Lab", short: "Genio", color: "#B0CEE2" },
+  { id: "PIVA", label: "P.IVA individuale", short: "P.IVA", color: "#E95D2C" },
+  { id: "PRIVATO", label: "Privato", short: "Privato", color: "#A63E1B" },
+];
+
+export const ALL_TAG_IDS: TagId[] = PERIMETER_TAGS.map((t) => t.id);
+
+export const ENTITY_OF_TAG: Record<TagId, EntityId> = {
+  LBC: "LBC_HOLDING",
+  GENIO: "GENIO_SRL",
+  PIVA: "PIVA_TITOLARE",
+  PRIVATO: "PRIVATO",
+};
+
+/** Mappa inversa: entità → tag (per etichettare contatti e simili). */
+export const TAG_OF_ENTITY: Record<EntityId, TagId> = {
+  LBC_HOLDING: "LBC",
+  GENIO_SRL: "GENIO",
+  PIVA_TITOLARE: "PIVA",
+  PRIVATO: "PRIVATO",
+  TUTTI: "GENIO", // TUTTI non è un tag: mai usato come etichetta
+};
+
 /* ── Finanza: doppia cornice (Saldo + Uscite certe + Margine libero) ── */
 
 export interface FinanceFrame {
@@ -139,6 +178,38 @@ export const FINANCE_BY_ENTITY: Record<EntityId, FinanceFrame> = {
   },
 };
 
+/* Frame finanziario combinato sui tag attivi: con tutti i tag attivi è la
+   visione d'insieme (TUTTI); con un sottoinsieme somma saldi e uscite e
+   fonde le componenti. Così la cornice Saldo/Uscite/Margine reagisce al
+   filtro senza alcuno switcher di contesto. */
+export function financeFrameForTags(tags: TagId[]): FinanceFrame {
+  const active = PERIMETER_TAGS.filter((t) => tags.includes(t.id));
+  if (active.length === 0 || active.length === PERIMETER_TAGS.length) {
+    return FINANCE_BY_ENTITY.TUTTI;
+  }
+  const frames = active.map((t) => FINANCE_BY_ENTITY[ENTITY_OF_TAG[t.id]]);
+  if (frames.length === 1) return frames[0];
+  const saldo = frames.reduce((s, f) => s + f.saldo, 0);
+  const usciteCerte = frames.reduce((s, f) => s + f.usciteCerte, 0);
+  const variazioneMese = frames.reduce((s, f) => s + f.variazioneMese, 0);
+  const componentiUscite = frames
+    .flatMap((f) => f.componentiUscite)
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5);
+  return {
+    entityId: "TUTTI",
+    saldo,
+    usciteCerte,
+    margineLibero: saldo - usciteCerte,
+    variazioneMese,
+    variazionePct: Math.round((variazioneMese / saldo) * 1000) / 10,
+    trend: scaledTrend(saldo / 48_320),
+    componentiUscite,
+    chips: { sede: active.map((t) => t.short).join(" + "), periodo: "Prossimi 30 giorni" },
+    aggiornamento: "03/12/2026 08:47",
+  };
+}
+
 /* ── Scadenze (modello a tre stadi: cosa / perché / cosa fare) ──────── */
 
 export type UrgencyLevel = "critica" | "attenzione" | "pianificata";
@@ -248,6 +319,7 @@ export interface Meeting {
   place: string;
   duration: string;
   state: "in-corso" | "prossima" | "confermata" | "da-spostare";
+  tags: TagId[];
 }
 
 export const MEETINGS_TODAY: Meeting[] = [
@@ -259,6 +331,7 @@ export const MEETINGS_TODAY: Meeting[] = [
     place: "Zoom A",
     duration: "60 min",
     state: "confermata",
+    tags: ["GENIO"],
   },
   {
     id: "M-2",
@@ -268,6 +341,7 @@ export const MEETINGS_TODAY: Meeting[] = [
     place: "Postazione 3",
     duration: "90 min",
     state: "in-corso",
+    tags: ["GENIO"],
   },
   {
     id: "M-3",
@@ -277,6 +351,7 @@ export const MEETINGS_TODAY: Meeting[] = [
     place: "Studio",
     duration: "45 min",
     state: "prossima",
+    tags: ["GENIO", "PIVA"],
   },
   {
     id: "M-4",
@@ -286,6 +361,7 @@ export const MEETINGS_TODAY: Meeting[] = [
     place: "Zoom B",
     duration: "60 min",
     state: "da-spostare",
+    tags: ["GENIO"],
   },
 ];
 
@@ -476,16 +552,17 @@ export interface Station {
   kind: "postazione" | "aula";
   state: StationState;
   detail: string;
+  tags: TagId[];
 }
 
 export const STATIONS: Station[] = [
-  { id: "P1", label: "Postazione 1", kind: "postazione", state: "occupata", detail: "Elena Ferrari · consultazione LBC · fino 12:00" },
-  { id: "P2", label: "Postazione 2", kind: "postazione", state: "occupata", detail: "Preparazione materiale didattico" },
-  { id: "P3", label: "Postazione 3", kind: "postazione", state: "occupata", detail: "Metodo di studio · Piero Conti · in corso fino 12:30" },
-  { id: "P4", label: "Postazione 4", kind: "postazione", state: "prenotata", detail: "Riunione operativa Genio · 14:30" },
-  { id: "A1", label: "Aula 1", kind: "aula", state: "prenotata", detail: "Piero Conti · proiettore · 16:45–18:30" },
-  { id: "A2", label: "Aula 2", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni" },
-  { id: "A3", label: "Aula 3", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni" },
+  { id: "P1", label: "Postazione 1", kind: "postazione", state: "occupata", detail: "Elena Ferrari · consultazione LBC · fino 12:00", tags: ["GENIO", "LBC"] },
+  { id: "P2", label: "Postazione 2", kind: "postazione", state: "occupata", detail: "Preparazione materiale didattico", tags: ["GENIO"] },
+  { id: "P3", label: "Postazione 3", kind: "postazione", state: "occupata", detail: "Metodo di studio · Piero Conti · in corso fino 12:30", tags: ["GENIO"] },
+  { id: "P4", label: "Postazione 4", kind: "postazione", state: "prenotata", detail: "Riunione operativa Genio · 14:30", tags: ["GENIO"] },
+  { id: "A1", label: "Aula 1", kind: "aula", state: "prenotata", detail: "Piero Conti · proiettore · 16:45–18:30", tags: ["GENIO"] },
+  { id: "A2", label: "Aula 2", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni", tags: ["GENIO"] },
+  { id: "A3", label: "Aula 3", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni", tags: ["GENIO"] },
 ];
 
 /* ── CRM: contatti chiave e fatture SDI recenti (mockup coerente) ───── */

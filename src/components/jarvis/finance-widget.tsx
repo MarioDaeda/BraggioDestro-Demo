@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { ArrowDownRight, ArrowUpRight, Landmark, Scale, Wallet } from "lucide-react";
 import { AreaSparkline } from "@/components/charts/sparkline";
-import { FINANCE_BY_ENTITY, type EntityId } from "@/lib/jarvis/data";
+import { type FinanceFrame } from "@/lib/jarvis/data";
 import { fmtEUR, fmtEURCompact } from "@/lib/jarvis/format";
 import { AnimatedNumber } from "./motion-primitives";
 import { cn } from "@/lib/utils";
@@ -12,10 +12,11 @@ import { cn } from "@/lib/utils";
   Widget finanziario con "doppia cornice" (guida P0 della ricerca di usabilità):
   Saldo conto + Uscite certe a 30 gg + Margine libero reale sempre insieme,
   stessa scala, unità costanti, chip di sede/periodo visibili.
+  Il frame arriva dal filtro tag (financeFrameForTags): la cornice reagisce
+  ai perimetri selezionati senza alcuno switcher di contesto.
 */
 
-export function FinanceWidget({ entity }: { entity: EntityId }) {
-  const fin = FINANCE_BY_ENTITY[entity];
+export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
   const trendRows = fin.trend.map((v, i) => ({ i, v }));
 
   return (
