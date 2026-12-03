@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MotionConfig } from "motion/react";
 import { TopBar } from "@/components/jarvis/topbar";
 import { Sidebar, MobileSidebar } from "@/components/jarvis/sidebar";
 import { OrbitalNav } from "@/components/jarvis/orbital-nav";
-import { SectionHeader, SectionContent } from "@/components/jarvis/section-panels";
-import { SectionToolbar } from "@/components/jarvis/section-toolbar";
+import { SectionWindowBody, windowMeta } from "@/components/jarvis/section-window";
+import { WindowLayer, useElementSize, useWindowManager } from "@/components/jarvis/window-manager";
 import { AssistantDrawer } from "@/components/jarvis/assistant-drawer";
 import { CommandPalette } from "@/components/jarvis/command-palette";
-import { ALL_TAG_IDS, NAV_PARENT_OF, NAV_TREE, type TagId } from "@/lib/jarvis/data";
+import { NAV_PARENT_OF, NAV_TREE } from "@/lib/jarvis/data";
 
 /*
   ── JARVIS · Home "Nucleo orbitale" (mockup interattivo, ALPHA) ─────────
@@ -21,10 +20,14 @@ import { ALL_TAG_IDS, NAV_PARENT_OF, NAV_TREE, type TagId } from "@/lib/jarvis/d
   · click su un'area → le sue sottocategorie compaiono al centro;
   · click su un'altra area → si apre quella;
   · RICLICK sull'area attiva → si torna alle sole 4 macro aree (nucleo);
-  · click su una sottocategoria → si apre la scheda HUD di contenuto,
-    con l'ellisse attenuata ma visibile dietro.
+  · click su una sottocategoria → si apre una FINESTRA sopra l'ellisse.
+    Le finestre sono libere come su un desktop: si trascinano, si
+    ridimensionano, cambiano formato, si minimizzano nella dock, si
+    agganciano ai bordi e se ne possono tenere aperte quante si vuole
+    (vedi window-manager.tsx). Ricliccare una sottocategoria già aperta
+    la porta in primo piano.
   I 4 perimetri (LBC, Genio, P.IVA, Privato) sono TAG: visione d'insieme
-  di default, filtro opzionale nella toolbar della scheda HUD.
+  di default, filtro opzionale nella barra di ogni finestra.
   Scenario dati: mercoledì 03/12/2026, vista OWNER, dati fittizi SRS.
 */
 
@@ -41,9 +44,13 @@ function useIsWide() {
 }
 
 export default function JarvisHome() {
+  /* Fuoco dell'ellisse: "home" (le 4 macro aree) oppure una macro area
+     con il suo anello interno. Le finestre aperte sono stato a parte. */
   const [activeNav, setActiveNav] = useState("home");
-  /* Tag perimetri: la vista di default è la visione d'insieme (tutti attivi). */
-  const [activeTags, setActiveTags] = useState<TagId[]>(ALL_TAG_IDS);
+  const mainRef = useRef<HTMLElement>(null);
+  const bounds = useElementSize(mainRef);
+  const { wins, topId, layouts, api } = useWindowManager(bounds);
+  const openIds = useMemo(() => wins.map((w) => w.id), [wins]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -72,7 +79,8 @@ export default function JarvisHome() {
     return () => cancelAnimationFrame(raf);
   }, [isWide]);
 
-  /* Scorciatoie globali: Ctrl+K palette · Esc ritorno al nucleo */
+  /* Scorciatoie globali: Ctrl+K palette · Esc chiude la finestra in primo
+     piano, senza finestre riporta al nucleo */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -80,29 +88,43 @@ export default function JarvisHome() {
         setPaletteOpen((v) => !v);
         return;
       }
-      if (e.key === "Escape" && activeNav !== "home") {
-        setActiveNav("home");
+      if (e.key === "Escape") {
+        /* Esc dentro un menu, un popover o un dialogo chiude quello, non la finestra. */
+        const t = e.target as HTMLElement | null;
+        if (t?.closest?.('[role="menu"],[role="dialog"],[role="listbox"]')) return;
+        if (topId) api.close(topId);
+        else if (activeNav !== "home") setActiveNav("home");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeNav]);
+  }, [activeNav, topId, api]);
 
-  /* Navigazione: le macro aree SONO un toggle — ricliccare l'area attiva
-     riporta alle 4 macro aree, cliccarne un'altra apre le sue
-     sottocategorie. Il pannello di contenuto si apre SOLO su una
-     sottocategoria (o su una macro senza sottocategorie, come Ufficio):
-     a livello di macro l'ellisse resta pienamente navigabile, quindi i
-     4 anelli macro sono sempre raggiungibili. */
-  const MACRO_IDS = new Set(NAV_TREE.map((s) => s.id));
-  const navigate = (id: string) =>
-    setActiveNav((prev) => (prev === id && MACRO_IDS.has(id) ? "home" : id));
-
-  const activeIsSub = activeNav !== "home" && NAV_PARENT_OF[activeNav] !== activeNav;
-  const activeSection = NAV_TREE.find((s) => s.id === activeNav);
-  const showPanel =
-    activeNav !== "home" &&
-    (activeIsSub || (activeSection ? activeSection.subs.length === 0 : false));
+  /* Navigazione: le macro aree con sottocategorie SONO un toggle (ricliccare
+     l'area attiva riporta alle 4 macro aree, cliccarne un'altra apre le sue
+     sottocategorie). Una sottocategoria — o una macro senza sottocategorie,
+     come Ufficio — apre la sua finestra: se è già aperta la porta in primo
+     piano (e la riapre se era minimizzata). A livello di macro l'ellisse
+     resta pienamente navigabile, quindi i 4 anelli sono sempre raggiungibili. */
+  const navigate = useCallback(
+    (id: string) => {
+      if (id === "home") {
+        setActiveNav("home");
+        return;
+      }
+      const parent = NAV_PARENT_OF[id];
+      if (!parent) return;
+      const isSub = parent !== id;
+      const hasSubs = (NAV_TREE.find((s) => s.id === id)?.subs.length ?? 0) > 0;
+      if (isSub || !hasSubs) {
+        setActiveNav(parent);
+        api.open(id);
+        return;
+      }
+      setActiveNav((prev) => (prev === id ? "home" : id));
+    },
+    [api],
+  );
 
   return (
     /* reducedMotion="user": con prefers-reduced-motion Motion tiene solo
@@ -116,12 +138,13 @@ export default function JarvisHome() {
       <div className="jv-stripe" style={{ ["--u" as string]: "0.3px" }} aria-hidden />
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar active={activeNav} onSelect={navigate} />
+        <Sidebar active={topId ?? activeNav} onSelect={navigate} />
 
         {/* Scena orbitale: schermata unica, esplorazione tridimensionale */}
-        <main className="relative min-w-0 flex-1 overflow-hidden" aria-label="Area principale">
+        <main ref={mainRef} className="relative min-w-0 flex-1 overflow-hidden" aria-label="Area principale">
           <OrbitalNav
             active={activeNav}
+            openIds={openIds}
             onNavigate={navigate}
             listening={listening}
             onToggleListening={() => {
@@ -131,41 +154,17 @@ export default function JarvisHome() {
             today={today}
           />
 
-          {/* Scheda HUD della sottocategoria attiva: pannello centrale con
-              wrapper pointer-events-none — l'ellisse resta visibile e i chip
-              laterali delle macro aree (Progetti/Soldi, e anche Riunioni/
-              Ufficio se la scheda è corta) RESTANO CLICCABILI a scheda
-              aperta. Vie di ritorno sempre disponibili: chip degli anelli,
-              Esc, pulsante "Torna al nucleo", barra "Aree". */}
-          <AnimatePresence>
-            {showPanel && (
-              <motion.div
-                key={activeNav}
-                className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-center p-3 md:p-6"
-                initial={{ opacity: 0, scale: 0.96, y: 22, filter: "blur(6px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 0.97, y: 14, filter: "blur(6px)" }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <div className="pointer-events-auto mx-auto flex max-h-[calc(100%-7rem)] w-full max-w-[880px] flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-surface)_92%,transparent)] p-3 shadow-[0_24px_80px_rgba(15,23,42,0.16)] backdrop-blur-md md:p-4">
-                  <div className="jv-stripe -mx-3 -mt-3 md:-mx-4 md:-mt-4" style={{ ["--u" as string]: "0.36px" }} aria-hidden />
-                  <SectionHeader id={activeNav} onClose={() => setActiveNav("home")} />
-                  {/* Macro aree sempre raggiungibili + filtro tag perimetri */}
-                  <SectionToolbar
-                    active={activeNav}
-                    onNavigate={navigate}
-                    tags={activeTags}
-                    onTagsChange={setActiveTags}
-                  />
-                  <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:max-h-[inherit]">
-                    <div className="grid grid-cols-12 gap-4 pb-1 pr-3">
-                      <SectionContent id={activeNav} tags={activeTags} onNavigate={navigate} />
-                    </div>
-                  </ScrollArea>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Desktop delle finestre: sopra l'ellisse, che resta il fondale. Il
+              contenitore non intercetta i click: solo finestre e dock sì. */}
+          <WindowLayer
+            wins={wins}
+            topId={topId}
+            bounds={bounds}
+            layouts={layouts}
+            api={api}
+            getMeta={windowMeta}
+            renderBody={(id) => <SectionWindowBody id={id} onNavigate={navigate} />}
+          />
         </main>
 
         {/* Cassetto assistente: persistente su 2xl, overlay sotto 2xl */}
@@ -181,7 +180,7 @@ export default function JarvisHome() {
       <MobileSidebar
         open={mobileNavOpen}
         onOpenChange={setMobileNavOpen}
-        active={activeNav}
+        active={topId ?? activeNav}
         onSelect={navigate}
       />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onNavigate={navigate} />
