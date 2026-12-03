@@ -273,6 +273,7 @@ interface LayerSpec {
 function RingLayer({
   spec,
   active,
+  openIds,
   hovered,
   onHover,
   onNavigate,
@@ -280,6 +281,7 @@ function RingLayer({
 }: {
   spec: LayerSpec;
   active: string;
+  openIds: readonly string[];
   hovered: string | null;
   onHover: (id: string | null) => void;
   onNavigate: (id: string) => void;
@@ -335,7 +337,7 @@ function RingLayer({
 
           {/* settori navigabili */}
           {spec.sectors.map((s, i) => {
-            const isActive = active === s.id;
+            const isActive = active === s.id || openIds.includes(s.id);
             const isHot = hovered === s.id || isActive;
             return (
               <path
@@ -373,7 +375,7 @@ function RingLayer({
             key={s.id}
             sector={s}
             pos={spec.chips[i]}
-            active={active === s.id}
+            active={active === s.id || openIds.includes(s.id)}
             hovered={hovered === s.id}
             onHover={onHover}
             onNavigate={onNavigate}
@@ -387,15 +389,19 @@ function RingLayer({
 
 /* ── Scena completa ─────────────────────────────────────────────────── */
 
+const NO_OPEN_IDS: readonly string[] = [];
+
 export interface OrbitalNavProps {
   active: string;
+  /* Sottocategorie con una finestra aperta: restano evidenziate sull'anello. */
+  openIds?: readonly string[];
   onNavigate: (id: string) => void;
   listening: boolean;
   onToggleListening: () => void;
   today: Date | null;
 }
 
-export function OrbitalNav({ active, onNavigate, listening, onToggleListening, today }: OrbitalNavProps) {
+export function OrbitalNav({ active, openIds = NO_OPEN_IDS, onNavigate, listening, onToggleListening, today }: OrbitalNavProps) {
   const reduce = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -561,6 +567,7 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
                 tone: "main",
               }}
               active={active}
+              openIds={openIds}
               hovered={hovered}
               onHover={handleHover}
               onNavigate={onNavigate}
@@ -597,6 +604,7 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
                       tone: "sub",
                     }}
                     active={active}
+                    openIds={openIds}
                     hovered={hovered}
                     onHover={handleHover}
                     onNavigate={onNavigate}
