@@ -37,11 +37,17 @@ import { cn } from "@/lib/utils";
   ── Navigazione orbitale ("schermata unica esplorabile") ────────────────
   Lo schermo è 16:9: i cerchi concentrici diventano un ELLISSE allargata
   che sfrutta tutta la larghezza disponibile.
-    · anello esterno (ruggine)  → le sezioni principali: Soldi, Ufficio e
-      collaboratori, Riunioni, Progetti;
-    · anello interno (arancio)  → le SOTTOCATEGORIE della sezione in
-      evidenza (l'equivalente delle voci indentate nella barra laterale);
+    · anello esterno (ruggine)  → le 4 MACRO AREE: Soldi, Ufficio e
+      collaboratori, Riunioni, Progetti — sempre visibili e CLICCABILI;
+    · anello interno (arancio)  → le SOTTOCATEGORIE dell'area in evidenza,
+      compaiono al centro quando si entra in un'area;
     · nucleo centrale (ghiaccio) → posizione attuale + assistente vocale.
+  Modello di navigazione (toggle):
+    · click su un'area → le sue sottocategorie compaiono al centro;
+    · click su un'altra area → si apre quella;
+    · RICLICK sull'area attiva → si torna alle sole 4 macro aree;
+    · click su una sottocategoria → si apre la scheda di contenuto,
+      ma l'ellisse resta visibile dietro (attenuata).
   Esplorazione tridimensionale invariata: parallasse col puntatore,
   zoom di profondità con la rotella, transizioni Motion e supporto a
   prefers-reduced-motion.
@@ -477,7 +483,14 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
 
   const depthPct = useTransform(depthSpring, (d) => Math.round(d * 100));
 
-  const dimmed = active !== "home";
+  /* La scena si attenua SOLO quando è aperta la scheda di una
+     sottocategoria: a livello di macro area l'ellisse resta l'interfaccia
+     piena — i 4 anelli macro sono sempre visibili e cliccabili, e il
+     toggle di ritorno (ricliccare l'area attiva) vive in page.tsx.
+     Con la scheda aperta la scena MANTIENE la geometria di home (nessuno
+     scale): i chip delle macro aree restano esattamente dove sono a home,
+     fuori dalla portata del pannello centrale. */
+  const dimmed = active !== "home" && NAV_PARENT_OF[active] !== active;
 
   return (
     <div
@@ -510,8 +523,8 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
             style={{ width: sceneW || 1, height: sceneH || 1, transformStyle: "preserve-3d" }}
             animate={
               dimmed
-                ? { scale: 1.17, opacity: 0.12, filter: "blur(10px)" }
-                : { scale: 1, opacity: 1, filter: "blur(0px)" }
+                ? { opacity: 0.5, filter: "blur(2px)" }
+                : { opacity: 1, filter: "blur(0px)" }
             }
             transition={{ duration: reduce ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
@@ -542,7 +555,11 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
               {subSectorsShown.length > 0 && (
                 <motion.div
                   key={focusedMain ?? "none"}
-                  className="absolute inset-0"
+                  /* pointer-events-none: il wrapper copre tutta la scena e
+                     NON deve intercettare i click — senza questo attributo
+                     bloccherebbe i chip delle macro aree sull'anello
+                     esterno quando si è dentro un'area. */
+                  className="pointer-events-none absolute inset-0"
                   initial={reduce ? false : { opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
@@ -592,7 +609,11 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
                       : "border-[#B0CEE2]/40 bg-[color-mix(in_oklab,#1A2730_72%,transparent)] text-[#B0CEE2]",
                   )}
                 >
-                  {dimmed ? "Nucleo · torna con Esc" : "Nucleo · posizione attuale"}
+                  {dimmed
+                    ? "Nucleo · Esc per tornare alle 4 aree"
+                    : focusedMain
+                      ? `${NAV_TREE.find((s) => s.id === focusedMain)?.label ?? ""} · riclicca per tornare alle 4 aree`
+                      : "Nucleo · posizione attuale"}
                 </span>
               </motion.div>
             </motion.div>
@@ -613,7 +634,7 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
         </p>
         <p className="jv-label mt-1 hidden sm:block">
           {today ? `${fmtWeekday(today)} ${fmtDate(today)} · ` : ""}
-          Vista Titolare · passa sul settore per le sottocategorie
+          Click su un'area · apre le sottocategorie — riclicca · torna alle 4 aree
         </p>
       </motion.div>
 
