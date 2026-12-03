@@ -1,0 +1,306 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
+  --font-display: var(--font-space);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-chart-line-primary: var(--chart-line-primary);
+  --color-chart-line-secondary: var(--chart-line-secondary);
+  --color-chart-brush-border: var(--chart-brush-border);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+  --color-chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-03: var(--chart-scale-03);
+  --color-chart-scale-04: var(--chart-scale-04);
+  --color-chart-scale-05: var(--chart-scale-05);
+  --color-chart-segment-line: var(--chart-segment-line);
+  --color-chart-segment-background: var(--chart-segment-background);
+  --color-chart-marker-badge-foreground: var(--chart-marker-badge-foreground);
+  --color-chart-marker-badge-background: var(--chart-marker-badge-background);
+  --color-chart-indicator-secondary-color: var(--chart-indicator-secondary-color);
+  --color-chart-indicator-color: var(--chart-indicator-color);
+  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
+  --chart-scale-05: var(--chart-scale-05);
+  --chart-scale-04: var(--chart-scale-04);
+  --chart-scale-03: var(--chart-scale-03);
+  --chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-01: var(--chart-scale-01);
+  --color-chart-scale-mix: var(--chart-scale-mix);
+  --color-chart-label: var(--chart-label);
+  --color-chart-marker-foreground: var(--chart-marker-foreground);
+  --color-chart-marker-border: var(--chart-marker-border);
+  --color-chart-marker-background: var(--chart-marker-background);
+  --chart-tooltip-muted: var(--chart-tooltip-muted);
+  --chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --chart-tooltip-background: var(--chart-tooltip-background);
+  --chart-brush-border: var(--chart-brush-border);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --chart-line-secondary: var(--chart-line-secondary);
+  --chart-line-primary: var(--chart-line-primary);
+  --color-chart-foreground-muted: var(--chart-foreground-muted);
+  --color-chart-foreground: var(--chart-foreground);
+  --color-chart-background: var(--chart-background);
+  --color-chart-negative: var(--chart-negative);
+  --color-chart-positive: var(--chart-positive);
+}
+
+/*
+  ── JARVIS Design System ────────────────────────────────────────────────
+  Palette (unica fonte di verità):
+    1A2730  fondo navale profondo
+    424048  superficie neutra calda
+    45586C  acciaio strutturale (bordi, secondari)
+    B0CEE2  ghiaccio (testo, dati, primario)
+    A63E1B  ruggine (criticità, anello esterno del core)
+    E95D2C  arancio (allerta, azioni, anello medio del core)
+  Ogni tonalità derivata nasce via color-mix dalla palette esatta.
+───────────────────────────────────────────────────────────────────────── */
+:root {
+  --radius: 0.5rem;
+
+  /* Token grezzi della palette */
+  --jv-bg: #1a2730;
+  --jv-slate: #424048;
+  --jv-steel: #45586c;
+  --jv-ice: #b0cee2;
+  --jv-rust: #a63e1b;
+  --jv-orange: #e95d2c;
+
+  /* Superfici derivate */
+  --jv-panel: color-mix(in oklab, var(--jv-bg) 92%, var(--jv-ice) 8%);
+  --jv-panel-2: color-mix(in oklab, var(--jv-bg) 86%, var(--jv-steel) 14%);
+  --jv-inset: color-mix(in oklab, var(--jv-bg) 80%, var(--jv-slate) 20%);
+  --jv-border: color-mix(in oklab, var(--jv-steel) 55%, transparent);
+  --jv-border-strong: color-mix(in oklab, var(--jv-steel) 85%, transparent);
+  --jv-text-dim: color-mix(in oklab, var(--jv-ice) 66%, var(--jv-bg) 34%);
+  --jv-text-faint: color-mix(in oklab, var(--jv-ice) 44%, var(--jv-bg) 56%);
+  --jv-orange-soft: color-mix(in oklab, var(--jv-orange) 16%, transparent);
+  --jv-rust-soft: color-mix(in oklab, var(--jv-rust) 22%, transparent);
+  --jv-ice-soft: color-mix(in oklab, var(--jv-ice) 12%, transparent);
+
+  /* Variabili shadcn/ui su palette JARVIS (tema scuro permanente) */
+  --background: var(--jv-bg);
+  --foreground: var(--jv-ice);
+  --card: var(--jv-panel);
+  --card-foreground: var(--jv-ice);
+  --popover: color-mix(in oklab, var(--jv-bg) 88%, var(--jv-slate) 12%);
+  --popover-foreground: var(--jv-ice);
+  --primary: var(--jv-ice);
+  --primary-foreground: var(--jv-bg);
+  --secondary: color-mix(in oklab, var(--jv-bg) 76%, var(--jv-steel) 24%);
+  --secondary-foreground: var(--jv-ice);
+  --muted: color-mix(in oklab, var(--jv-bg) 82%, var(--jv-slate) 18%);
+  --muted-foreground: var(--jv-text-dim);
+  --accent: color-mix(in oklab, var(--jv-bg) 70%, var(--jv-steel) 30%);
+  --accent-foreground: var(--jv-ice);
+  --destructive: var(--jv-orange);
+  --border: var(--jv-border);
+  --input: var(--jv-border-strong);
+  --ring: var(--jv-ice);
+  --chart-1: var(--jv-ice);
+  --chart-2: var(--jv-orange);
+  --chart-3: var(--jv-steel);
+  --chart-4: var(--jv-rust);
+  --chart-5: var(--jv-slate);
+  --sidebar: color-mix(in oklab, var(--jv-bg) 94%, var(--jv-slate) 6%);
+  --sidebar-foreground: var(--jv-ice);
+  --sidebar-primary: var(--jv-ice);
+  --sidebar-primary-foreground: var(--jv-bg);
+  --sidebar-accent: color-mix(in oklab, var(--jv-bg) 72%, var(--jv-steel) 28%);
+  --sidebar-accent-foreground: var(--jv-ice);
+  --sidebar-border: var(--jv-border);
+  --sidebar-ring: var(--jv-ice);
+
+  /* Sistema grafici Bklit */
+  --chart-positive: var(--jv-ice);
+  --chart-negative: var(--jv-orange);
+  --chart-background: transparent;
+  --chart-foreground: var(--jv-ice);
+  --chart-foreground-muted: var(--jv-text-faint);
+  --chart-line-primary: var(--jv-ice);
+  --chart-line-secondary: var(--jv-orange);
+  --chart-crosshair: var(--jv-steel);
+  --chart-grid: color-mix(in oklab, var(--jv-steel) 30%, transparent);
+  --chart-brush-border: var(--chart-grid);
+  --chart-tooltip-background: var(--popover);
+  --chart-tooltip-foreground: var(--jv-ice);
+  --chart-tooltip-muted: var(--jv-text-dim);
+  --chart-marker-background: var(--jv-panel-2);
+  --chart-marker-border: var(--jv-border-strong);
+  --chart-marker-foreground: var(--jv-ice);
+  --chart-label: var(--jv-text-dim);
+  --chart-scale-mix: var(--jv-bg);
+  --chart-scale-01: color-mix(in oklab, var(--jv-steel) 40%, transparent);
+  --chart-scale-02: color-mix(in oklab, var(--jv-ice) 30%, var(--jv-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--jv-ice) 55%, var(--jv-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--jv-ice) 78%, var(--jv-scale-mix));
+  --chart-scale-05: var(--jv-ice);
+  --chart-scale-pattern-color: color-mix(in oklab, var(--jv-steel) 60%, transparent);
+  --chart-indicator-color: var(--jv-ice);
+  --chart-indicator-secondary-color: var(--jv-bg);
+  --chart-marker-badge-background: var(--jv-ice);
+  --chart-marker-badge-foreground: var(--jv-bg);
+  --chart-segment-background: color-mix(in oklab, var(--jv-steel) 12%, transparent);
+  --chart-segment-line: color-mix(in oklab, var(--jv-steel) 35%, transparent);
+}
+
+.dark {
+  --background: var(--jv-bg);
+  --foreground: var(--jv-ice);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv05";
+    letter-spacing: 0.01em;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--jv-orange) 70%, transparent);
+    color: #fff;
+  }
+}
+
+/* ── Scrollbar tecnica ─────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--jv-steel) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--jv-steel) 70%, transparent);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── Reticolo HUD di fondo ─────────────────────────────────────────── */
+.jv-grid-bg {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--jv-steel) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--jv-steel) 9%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 100%);
+}
+
+/* ── Pannello tecnico con bordo strutturato ────────────────────────── */
+.jv-panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--jv-ice) 3%, transparent), transparent 42%),
+    var(--card);
+  border: 1px solid var(--jv-border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--jv-ice) 5%, transparent),
+    0 12px 32px -20px rgb(0 0 0 / 0.55);
+}
+
+/* Tacche HUD agli angoli (attive solo con .jv-corners) */
+.jv-corners::before,
+.jv-corners::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0.75;
+}
+.jv-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid var(--jv-ice);
+  border-left: 1px solid var(--jv-ice);
+}
+.jv-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid var(--jv-ice);
+  border-right: 1px solid var(--jv-ice);
+}
+
+/* ── Tipografia dati ───────────────────────────────────────────────── */
+.jv-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--jv-text-faint);
+}
+.jv-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ── Glow del core ─────────────────────────────────────────────────── */
+.jv-core-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--jv-ice) 26%, transparent) 0%,
+    color-mix(in oklab, var(--jv-orange) 14%, transparent) 34%,
+    color-mix(in oklab, var(--jv-rust) 10%, transparent) 55%,
+    transparent 72%
+  );
+}
+
+/* Rispetta le preferenze di riduzione del movimento per gli effetti CSS */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,2258 @@
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+SRS — Specifica dei Requisiti Software
+JARVIS (da sottoscrivere)
+  Nov 17, 2026        ·   @Mario
+
+
+
+    Cos'è questo documento. È la descrizione completa e vincolante di ciò che il
+    Fornitore realizzerà. Se una funzione non è scritta qui, non è inclusa; se è scritta qui,
+    sarà consegnata e verificata con le prove indicate. Il Cliente lo firma alla fine (Sezione
+    11) per confermare che corrisponde a ciò che ha chiesto. Redatto secondo IEEE 830 /
+    ISO/IEC/IEEE 29148. I campi [●] e le scelte della Sezione 2.7 vanno compilati prima
+    della firma.
+
+
+
+1. Introduzione
+
+1.1 Scopo e valore contrattuale
+   1. Questa Specifica dei Requisiti Software (SRS) definisce che cosa fa la Piattaforma
+      JARVIS, non come è programmata.
+   2. È parte integrante del Contratto di Sviluppo e Fornitura Software tra le Parti e
+       dettaglia e sostituisce l'Allegato A (requisiti) e l'Allegato B (permessi). Per i requisiti
+       funzionali, in caso di contrasto, prevale questa SRS.
+   3. Clausola di completezza. Le Parti riconoscono che la SRS elenca in modo completo le
+       funzioni incluse nel corrispettivo. Ogni funzione, schermata, report, integrazione o
+       regola non descritta è fuori perimetro e può essere richiesta solo come modifica
+       (Sezione 10.4), con preventivo di tempi e costi.
+   4. Demo v1. La demo mostrata al Cliente è solo illustrativa: usa dati fittizi, un
+      sottoinsieme delle funzioni e scorciatoie tecniche. Non fa fede. Fa fede solo questa
+      SRS.
+
+
+1.2 Ambito del prodotto
+JARVIS è una piattaforma unica che permette al Titolare di controllare da un solo punto
+quattro perimetri (LBC, Genio Studio Lab S.r.l., P.IVA individuale, sfera privata): liquidità,
+fisco, costi fissi, rimborsi, collaboratori, riunioni e archivio video. Si usa dal browser e da
+Telegram, anche **conversando con un assistente** in italiano a testo e a voce; il terminale
+resta per l'amministrazione. È ospitata sull'hardware del Cliente. È uno strumento di
+controllo e previsione: non sostituisce gestionali di fatturazione, banca o commercialista.
+
+
+
+
+                                                                                            Page 1 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+1.3 Documenti di riferimento
+
+  Codice            Documento
+
+  [D1]              Contratto di Sviluppo e Fornitura Software —
+                    Progetto JARVIS
+
+  [D2]              Dossier di Ingegneria del Software, Studio di
+                    Fattibilità, Architettura, Pianificazione e Preventivo,
+                    v1.0 del 16/11/2026
+
+  [D3]              Regolamento (UE) 2016/679 (GDPR)
+
+  [D4]              IEEE 830-1998; ISO/IEC/IEEE 29148:2018
+
+
+
+1.4 Come si leggono i requisiti
+       DEVE / NON DEVE: obbligo assoluto, verificato al collaudo. PUÒ: facoltà non
+       verificata. Non si usano termini vaghi ("veloce", "facile", "adeguato") senza un numero.
+       Ogni requisito ha un ID univoco (es. RF-1.7.2 ) che non cambia nel tempo; i requisiti
+       omessi non si rinumerano.
+       Ogni requisito ha una verifica: T = test automatico o scriptato; D = dimostrazione dal
+       vivo davanti al Cliente; I = ispezione di un documento o di una configurazione; A =
+       analisi/misura documentata; O = obiettivo, misurato e riportato nel verbale ma NON
+       condizione di Collaudo, perché dipende da fattori fuori dal controllo del Fornitore o si
+       misura nel tempo.
+       Priorità: A alta (condizione di collaudo), M media. Tutti i requisiti A e M inclusi in
+       questo documento sono obbligatori per il Collaudo; la priorità serve solo a ordinare gli
+       Sprint. Fanno eccezione i requisiti con verifica di classe O, che non condizionano il
+       Collaudo.
+       Gli importi sono in euro, con 2 decimali, formato italiano (1.234,56). Le date sono
+       GG/MM/AAAA. L'orario è quello di Roma. Il fuso e la data corrente provengono dal
+       server.
+
+
+2. Descrizione generale
+
+2.1 Le quattro Entità
+Ogni dato appartiene a una sola Entità (campo obbligatorio). Le Entità sono fisse e non se
+ne possono creare altre senza modifica (Sezione 10.4).
+
+
+
+
+                                                                                             Page 2 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Codice                            Nome                          Natura                        Flussi principali
+
+   LBC_HOLDING                      LBC (Holding                  Società attualmente           Cassa, abbonamenti
+                                    Pura)                         inattiva; riceve dividendi    dedicati, dividendi in arrivo
+                                                                  PEX e detiene asset/IP        da Genio, catalogo
+                                                                                                video/YouTube
+
+   GENIO_SRL                        Genio Studio                  Società operativa con         Cassa, fatture, IVA, F24 e
+                                    Lab S.r.l.                    fatturazione SDI              ritenute tutor, compensi
+                                                                                                amministratore e rimborsi
+                                                                                                spese in uscita, tutor,
+                                                                                                Zoom, CRM
+
+   PIVA_TITOLARE                    P.IVA                         Attività individuale del      Fatture emesse (compensi
+                                    individuale                   Titolare                      amministratore da Genio),
+                                                                                                F24, contributi
+
+   PRIVATO                          Sfera privata                 Nessuna rilevanza IVA         Credito residuo, rimborsi
+                                    del Titolare                                                spese da ricevere, affitti,
+                                                                                                polizze, TARI
+
+
+
+2.2 Utenti e ruoli
+
+  Ruolo                       Chi è                                            Cosa può fare, in breve
+
+   OWNER                      Il Titolare (1 persona)                          Tutto, su tutte le Entità; unico con accesso
+                                                                               ai dati privati, all'assistente e al terminale
+
+   SEGRETERIA                 Amministrazione (fino a [●]                      CRM, postazioni, note operative, F24 di
+                              utenti)                                          Genio, fruizione video; nessun dato di
+                                                                               liquidità, privato o LBC
+
+   TUTOR                      Collaboratori (fino a [●]                        Solo le proprie riunioni, i propri contatti
+                              utenti)                                          assegnati, i video assegnati, le proprie
+                                                                               prenotazioni
+
+
+L'elenco completo dei permessi è nella Sezione 7.
+
+
+2.3 Ambiente operativo (già di proprietà del Cliente)
+       Server 24/7: PC con 32 GB di RAM, SSD interno, Ubuntu Server LTS con Docker (scelta
+       D-13).
+       Archivio: Synology DS225+ con 2 dischi da 4 TB (8 TB totali), contenente circa 3,84 TB
+       di registrazioni Zoom.
+
+
+
+                                                                                                                        Page 3 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+       Backup: 3° disco da 4 TB nel PC server e UPS 1000–1200 VA, acquistati dal Cliente
+       (Contratto Art. 11).
+       Secondo PC come postazione operativa della segreteria.
+
+
+2.4 Vincoli di progetto
+   1. Software open source dove possibile, senza canoni per utente.
+   2. I dati restano sull'hardware del Cliente. Escono solo: immagini di scontrini e testi di
+      trascrizioni inviati al provider AI; **le domande dell'Assistente e i risultati dell'API
+      strettamente necessari a rispondere (RF-5.6.8, D-13)**; backup cifrato e
+       comunicazioni con i Servizi Terzi indicati.
+   3. Nessuna porta del router aperta verso Internet.
+   4. Trascrizione dei video in locale, senza costi a consumo.
+   5. Interfaccia e messaggi in italiano.
+
+
+2.5 Assunzioni e dipendenze
+I requisiti valgono se sono vere queste condizioni; se non lo sono, si applicano gli Artt. 5.3 e
+7.2 del Contratto.
+
+   1. Il Cliente ha account Zoom Pro con registrazioni cloud e trascrizioni attive, un account
+      Telegram per il bot, un account Cloudflare e Tailscale, e un account con un provider AI.
+   2. Il gestionale di fatturazione collegato allo SDI consente l'esportazione strutturata
+      (XML o CSV). L'integrazione via API è inclusa solo se il gestionale la espone (scelta D-
+      01).
+   3. L'hardware è funzionante e collegato a una rete stabile.
+   4. Il Cliente comunica le regole fiscali che vuole applicare (aliquote, acconti) tramite il
+      proprio commercialista.
+
+
+2.6 Dati di partenza
+Sono importati nella Piattaforma: gli affitti (Ufficio, Vicolo Gioia, Garage), le 5 polizze, le 2
+TARI, il foglio abbonamenti attuale, i saldi iniziali delle Entità, l'anagrafica contatti in CSV e
+gli F24 in essere. Il Cliente li fornisce entro la fine dello Sprint 1; i dati mancanti non
+bloccano il Collaudo ma i relativi controlli restano "non eseguiti" nel verbale.
+
+
+2.7 Scelte di dettaglio che il Cliente conferma con la firma
+Per evitare ambiguità, per ciascun punto sotto è indicata la soluzione inclusa nel
+corrispettivo. Il Cliente barra una casella. Se sceglie l'alternativa, la differenza è una
+modifica con preventivo.
+
+
+
+
+                                                                                             Page 4 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID           Tema                             Soluzione inclusa          Alternativa (fuori      Scelta del
+                                                (predefinita)              corrispettivo)          Cliente
+
+  D-           Gestionale                       Importazione di file       Collegamento API        ☐ predefinita
+  01           fatture/SDI                      XML/CSV di fatture         diretto, se il          ☐ alternativa
+                                                attive e passive dal       gestionale lo
+                                                gestionale [nome ●]        permette
+
+  D-           Stima fiscale                    Stima semplificata:        Calcolo con scaglioni   ☐ predefinita
+  02           (RF-1.10)                        aliquota effettiva unica   IRPEF, deduzioni,       ☐ alternativa
+                                                per Entità × utile         studi di settore o
+                                                stimato dell'anno, più     acconti storici
+                                                percentuale
+                                                contributiva, con
+                                                aliquote inserite dal
+                                                Titolare o dal
+                                                commercialista
+
+  D-           Saldi di cassa                   Saldo di ciascun conto     Collegamento            ☐ predefinita
+  03                                            inserito a mano dal        bancario PSD2 in        ☐ alternativa
+                                                Titolare/Segreteria e      tempo reale (Fascia
+                                                aggiornato con             C)
+                                                importazione di
+                                                estratto conto CSV
+                                                (formato di [banca ●])
+
+  D-           Notifiche e                      Messaggio Telegram al      Email, SMS,             ☐ predefinita
+  04           scadenze                         Titolare e avviso in       WhatsApp                ☐ alternativa
+                                                applicazione
+
+  D-           Bot Telegram                     1 bot; scontrini e         Accesso al bot per      ☐ predefinita
+  05                                            comandi solo per il        segreteria e tutor      ☐ alternativa
+                                                Titolare
+
+  D-           Nota spese                       Una nota spese mensile     Altre periodicità o     ☐ predefinita
+  06                                            per Genio Studio Lab →     altri beneficiari       ☐ alternativa
+                                                Titolare, generata come
+                                                PDF e CSV
+
+  D-           Pubblicazione                    La Piattaforma prepara     Pubblicazione           ☐ predefinita
+  07           YouTube                          titolo, descrizione,       automatica              ☐ alternativa
+                                                capitoli e file; la        programmata senza
+                                                pubblicazione è avviata    conferma
+                                                dal Titolare con una
+                                                conferma per ogni
+                                                video
+
+
+
+
+                                                                                                           Page 5 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID           Tema                             Soluzione inclusa           Alternativa (fuori     Scelta del
+                                                (predefinita)               corrispettivo)         Cliente
+
+  D-           Lingua delle                     Italiano                    Altre lingue o         ☐ predefinita
+  08           trascrizioni                                                 traduzioni             ☐ alternativa
+
+  D-           Conservazione                    Dati gestionali e           Periodi diversi        ☐ predefinita
+  09           dei dati                         documenti conservati                               ☐ alternativa
+                                                10 anni; registro accessi
+                                                12 mesi; backup
+                                                giornalieri conservati 30
+                                                giorni, mensili 12 mesi
+
+  D-           Lingua                           Solo italiano               Interfaccia            ☐ predefinita
+  10           dell'interfaccia                                             multilingua            ☐ alternativa
+
+  D-11         Numero di                        1 Owner, fino a [●]         Più utenti: nessun     ☐ predefinita
+               utenti                           Segreteria e fino a [●]     costo di licenza, ma   ☐ alternativa
+                                                Tutor                       verifica prestazioni
+
+  D-           Sistema del                      Ubuntu Server LTS +         Proxmox VE con         ☐ predefinita
+  12           server                           Docker                      virtualizzazione       ☐ alternativa
+
+
+Regola. La versione 1.0 implementa sempre la soluzione predefinita. Se il Cliente barra
+un'alternativa, la scelta non è già inclusa: apre automaticamente una Richiesta di Modifica
+(Sezione 10.4) con preventivo, e il Cliente decide se approvarla prima dell'avvio dei lavori
+interessati.
+
+D-13 — Provider AI e dati trasmessi (scelta obbligatoria). L'Assistente (RF-5.6), i
+riepiloghi delle riunioni (RF-2.3.3) e la catalogazione dei video (RF-2.6.3) usano il provider
+AI [●], modello [●]. Il Cliente sceglie il piano:
+
+☐ Piano gratuito. Nessun costo. Secondo i termini del provider, i contenuti inviati possono
+essere usati per migliorare i suoi prodotti e possono essere letti da revisori umani; il
+provider sconsiglia di inviare dati sensibili, riservati o personali. I contenuti possono
+comprendere cifre e dati dei conti, nomi e conversazioni di tutor e studenti. Il Fornitore
+non garantisce il non utilizzo per addestramento, né la disponibilità e i limiti del servizio.
+
+☐ Piano a pagamento. Costo a consumo, entro il limite mensile di RF-5.6.12. Secondo i
+termini del provider i contenuti non sono usati per migliorare i suoi prodotti e sono trattati
+con un accordo sul trattamento dei dati; il provider può conservarli per un periodo limitato
+per sicurezza e obblighi di legge.
+
+In entrambi i casi il Fornitore invia solo i dati strettamente necessari (RF-5.6.8). Il Cliente,
+Titolare del trattamento, dichiara di avere letto i termini correnti del provider, che possono
+variare in base al Paese e al tipo di account, e sceglie sotto la propria responsabilità; può
+
+
+
+                                                                                                           Page 6 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+cambiare piano in ogni momento, con effetto dalle richieste successive. Per collaudo e
+prove si usano solo dati fittizi. Il Fornitore non risponde delle modifiche successive ai
+termini del provider (Contratto, Art. 5.3).
+
+
+3. Requisiti funzionali — Area 1: finanza, fisco e costi fissi
+Tutti i requisiti di questa sezione hanno priorità A, salvo diversa indicazione. Le formule e
+gli stati citati sono definiti nella Sezione 6.
+
+
+3.1 Spese, trasferte e rimborsi (RF-1.1)
+
+  ID                Il sistema DEVE                                          Verifica
+
+  RF-1.1.1          Permettere di registrare una spesa da Telegram           D: una spesa per canale
+                    (foto con didascalia), web (modulo con file) o
+                    terminale (comando con file), con i campi: data,
+                    tipo (Albergo, Ristorante, Benzina, Pedaggio,
+                    Fattura, Altro), esercente/descrizione, importo
+                    lordo, IVA, Entità, "anticipata dal Titolare" (sì/no),
+                    allegato.
+
+  RF-1.1.2          Includere nella nota spese solo le spese "anticipate     T
+                    dal Titolare" intestate a GENIO_SRL e Confermate .
+                    Le spese pagate direttamente dall'azienda NON
+                    DEVONO comparirvi.
+
+  RF-1.1.3          Assegnare a ogni spesa uno stato: Da verificare          T
+                    → Confermata , oppure Annullata (con motivo).
+                    Una spesa non si cancella mai; solo l'Owner può
+                    modificare, confermare o annullare.
+
+  RF-1.1.4          Salvare l'originale sul NAS in                           I
+                     /Vault/<Entità>/<AAAA>/<MM>/ , con nome
+                    univoco (non sovrascrivibile) e collegamento alla
+                    spesa.
+
+  RF-1.1.5          Segnalare (senza bloccare) una possibile spesa           T
+                    doppia con stessa data, importo ed esercente.
+
+
+
+
+                                                                                                   Page 7 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+3.2 Lettura AI degli scontrini (RF-1.2)
+
+  ID                 Il sistema DEVE                                           Verifica
+
+  RF-1.2.1           Estrarre da un'immagine (JPG, PNG o PDF, fino a 10        T
+                     MB) data, esercente, importo lordo, IVA, categoria
+                     e un indice di confidenza da 0 a 100%.
+
+  RF-1.2.2           Mostrare l'esito in campi modificabili e NON              T
+                     confermare mai la spesa senza un'azione esplicita
+                     dell'Owner.
+
+  RF-1.2.3           Se la confidenza è inferiore al 50% o manca un            T
+                     campo, mostrare l'avviso "Lettura incerta: controlla
+                     e correggi".
+
+  RF-1.2.4           Se il servizio AI non risponde entro 8 secondi o è        T
+                     assente, consentire l'inserimento manuale senza
+                     perdere il file caricato.
+
+  RF-1.2.5           Su un set di 30 scontrini nitidi (testo leggibile,        A
+                     intero, ben illuminato) scelto dal Cliente al collaudo,
+                     leggere correttamente data e importo lordo in
+                     almeno 90% dei casi. Per immagini non nitide non è
+                     data alcuna garanzia di accuratezza. Verifica di
+                     classe O: dipende dal provider AI, è misurata e
+                     riportata nel verbale ma non condiziona
+                     l'accettazione.
+
+
+
+3.3 Affitti (RF-1.3)
+
+  ID                 Il sistema DEVE                                           Verifica
+
+  RF-1.3.1           Gestire un contratto per ciascun immobile (Ufficio,       D
+                     Vicolo Gioia, Garage) con: Entità, descrizione,
+                     canone, periodicità, data inizio, data fine contratto,
+                     prossima scadenza del canone, percentuale di
+                     rivalutazione e relativa data, PDF del contratto.
+
+  RF-1.3.2           Mostrare per ciascun canone la prossima scadenza          T
+                     e i giorni mancanti; stato IN SCADENZA se
+                     mancano 30 giorni o meno.
+
+
+
+
+                                                                                          Page 8 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                 Il sistema DEVE                                         Verifica
+
+  RF-1.3.3           Alla data di rivalutazione inviare un promemoria e      T
+                     proporre il nuovo canone = canone × (1 +
+                     percentuale inserita dall'utente). L'indice ISTAT non
+                     è scaricato automaticamente.
+
+  RF-1.3.4           Registrare il pagamento di ciascun canone (data,        T
+                     importo) e far avanzare la scadenza alla successiva.
+
+
+
+3.4 Polizze assicurative (RF-1.4)
+
+  ID                 Il sistema DEVE                                         Verifica
+
+  RF-1.4.1           Censire 5 polizze: Moto 1, Moto 2, Auto, Casa,          D
+                     Personale, con: compagnia, numero, bene/persona
+                     assicurata, premio, periodicità, scadenza, PDF.
+
+  RF-1.4.2           Inviare un messaggio Telegram all'Owner a 30, 15 e      T
+                     3 giorni dalla scadenza, alle 08:00 (ora di Roma);
+                     ogni soglia una sola volta per scadenza.
+
+  RF-1.4.3           Con l'azione "Rinnovata", spostare la scadenza di       T
+                     un periodo e riabilitare gli avvisi.
+
+
+
+3.5 Utenze TARI (RF-1.5, priorità M)
+
+  ID                 Il sistema DEVE                                         Verifica
+
+  RF-1.5.1           Gestire 2 utenze TARI, ciascuna con le sue rate         T
+                     (scadenza, importo) e lo stato Da pagare /
+                      Pagata / Scaduta .
+
+  RF-1.5.2           Collegare a ogni rata la quietanza o l'F24 in PDF.      D
+
+
+
+3.6 Abbonamenti (RF-1.6)
+
+  ID                 Il sistema DEVE                                         Verifica
+
+  RF-1.6.1           Gestire gli abbonamenti per Entità con: servizio,       D
+                     importo, ciclo (mensile/annuale), prossimo rinnovo,
+                     stato Attivo / Disdetto .
+
+
+
+
+                                                                                        Page 9 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                 Il sistema DEVE                                          Verifica
+
+  RF-1.6.2           Calcolare il costo mensile per Entità e totale =         T
+                     somma degli importi mensili + importi annuali ÷ 12,
+                     dei soli abbonamenti Attivi .
+
+  RF-1.6.3           Importare il foglio abbonamenti attuale (CSV o           T
+                     XLSX) in un'unica operazione, con una relazione di
+                     righe importate e scartate (con motivo); il numero
+                     di righe importate + scartate deve essere uguale a
+                     quelle del foglio.
+
+
+
+3.7 F24 e ritenute d'acconto (RF-1.7)
+
+  ID                 Il sistema DEVE                                          Verifica
+
+  RF-1.7.1           Tenere un registro F24 con: Entità, descrizione,         D
+                     tipo ( IVA , Imposte , Contributi , Ritenute ),
+                     periodo, importo, scadenza, PDF del modello e PDF
+                     della quietanza.
+
+  RF-1.7.2           Calcolare lo stato di ogni F24 ( PAGATO , DA             T
+                     PAGARE , IN SCADENZA , SCADUTO ) secondo la
+                     Sezione 6.3, rispetto alla data corrente del server.
+
+  RF-1.7.3           Inviare un messaggio Telegram all'Owner 7 giorni e       T
+                     1 giorno prima della scadenza di ogni F24 non
+                     pagato, e il giorno dopo se scaduto.
+
+  RF-1.7.4           NON DEVE compilare, firmare, inviare o pagare            I
+                     F24: li registra e li segnala soltanto. Il caricamento
+                     del PDF è fatto dall'utente.
+
+  RF-1.7.5           Calcolare la ritenuta d'acconto di ogni compenso a       T
+                     collaboratore/tutor = base imponibile × aliquota
+                     (predefinita 20%, modificabile compenso per
+                     compenso) e la scadenza di versamento = giorno
+                     16 del mese successivo al pagamento.
+
+  RF-1.7.6           Tenere per ogni collaboratore e anno il riepilogo di     T
+                     compensi e ritenute (base per la Certificazione
+                     Unica) esportabile in CSV e PDF. NON DEVE
+                     produrre il file telematico della CU.
+
+
+
+
+                                                                                         Page 10 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+3.8 Fatture dai gestionali (RF-1.8)
+
+  ID                 Il sistema DEVE                                            Verifica
+
+  RF-1.8.1           Importare fatture elettroniche XML (FatturaPA) e           T
+                     file CSV nel formato concordato (D-01), da
+                     caricamento manuale o da una cartella del NAS
+                     controllata ogni 15 minuti.
+
+  RF-1.8.2           Registrare per ogni fattura: Entità, direzione             T
+                     (attiva/passiva), numero, data, controparte,
+                     imponibile, IVA, totale, data di scadenza, stato
+                     pagamento.
+
+  RF-1.8.3           Non creare duplicati: una fattura è unica per              T
+                     (Entità, numero, data, partita IVA della
+                     controparte); reimportare lo stesso file non cambia
+                     i dati.
+
+  RF-1.8.4           Mostrare dopo ogni importazione una relazione:             T
+                     file letti, fatture nuove, già presenti, scartate (con
+                     motivo).
+
+  RF-1.8.5           Se un file è illeggibile o incompleto, scartarlo senza     T
+                     fermare gli altri e senza modificare dati esistenti.
+
+
+
+3.9 Cruscotto di liquidità (RF-1.9)
+
+  ID                 Il sistema DEVE                                            Verifica
+
+  RF-1.9.1           Mostrare all'Owner, per ciascuna Entità: saldo di          T
+                     cassa, IVA netta, riserva fiscale, crediti e debiti
+                     infragruppo, liquidità reale; e per il gruppo:
+                     posizione lorda, elisione, liquidità consolidata,
+                     liquidità reale (formule in Sezione 6.2).
+
+  RF-1.9.2           Mostrare la cassa specifica di Genio Studio Lab            D
+                     S.r.l., la cassa LBC e il credito residuo privato, con i
+                     rimborsi maturati verso Genio indicati a parte.
+
+  RF-1.9.3           Permettere di inserire e aggiornare il saldo di ogni       T
+                     conto (a mano o da estratto conto CSV, D-03),
+                     conservando lo storico con data e utente.
+
+
+
+
+                                                                                           Page 11 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                 Il sistema DEVE                                             Verifica
+
+  RF-1.9.4           Mostrare accanto a ogni cifra la data dell'ultimo           T
+                     aggiornamento; un saldo non aggiornato da più di 7
+                     giorni è evidenziato come "saldo non aggiornato".
+
+  RF-1.9.5           Per liquidità reale, liquidità consolidata ed elisione,     D
+                     mostrare l'elenco delle voci che le compongono,
+                     con gli importi.
+
+
+
+3.10 IVA e stima fiscale (RF-1.10)
+
+  ID                   Il sistema DEVE                                           Verifica
+
+  RF-1.10.1            Calcolare l'IVA netta per Entità e periodo (mensile       T
+                       o trimestrale, impostabile) = IVA delle vendite − IVA
+                       detraibile degli acquisti, dalle fatture importate;
+                       detraibilità per fattura, predefinita 100%.
+
+  RF-1.10.2            Stimare le imposte e i contributi dell'anno con il        T
+                       metodo semplificato della scelta D-02: utile
+                       stimato da inizio anno = ricavi − costi imponibili da
+                       fatture; stima = utile × aliquota effettiva dell'Entità
+                       + utile × percentuale contributiva (parametri
+                       inseriti dall'Owner o dal commercialista).
+
+  RF-1.10.3            Calcolare la riserva fiscale = massimo tra 0 e (stima     T
+                       imposte e contributi dell'anno − F24 di tipo
+                        Imposte e Contributi pagati nell'anno).
+
+  RF-1.10.4            Mostrare accanto a ogni stima la dicitura "Valore         I
+                       indicativo, non costituisce consulenza fiscale".
+
+  RF-1.10.5            Registrare chi e quando modifica i parametri fiscali,     T
+                       con valore precedente.
+
+
+
+
+                                                                                            Page 12 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+3.11 Flussi infragruppo, compensi e dividendi (RF-1.11)
+
+  ID                  Il sistema DEVE                                         Verifica
+
+  RF-1.11.1           Registrare il compenso amministratore (Genio →          T
+                      P.IVA Titolare): importo mensile, data di
+                      maturazione, stato Maturato / Saldato con data
+                      di saldo. Finché è Maturato è un debito per Genio
+                      e un credito per la P.IVA.
+
+  RF-1.11.2           Eliminare nel consolidato i flussi infragruppo          T
+                      aperti, così che nessun importo sia contato due
+                      volte (Sezione 6.2).
+
+  RF-1.11.3           Generare ogni mese la nota spese (Genio →               T
+                      Titolare) con elenco righe e totale, in PDF e CSV,
+                      con stato Da liquidare → Liquidata (data e
+                      riferimento del bonifico).
+
+  RF-1.11.4           Alla liquidazione, i crediti/debiti collegati si        T
+                      azzerano e il saldo di cassa non cambia da solo: il
+                      bonifico si registra a mano o dall'estratto conto.
+
+  RF-1.11.5           Tenere il registro dividendi verso LBC_HOLDING :        T
+                      data di delibera, importo, stato Pianificato /
+                       Deliberato / Incassato . I dividendi
+                       Pianificati sono solo previsione e non entrano
+                      nei totali. Il sistema NON calcola la tassazione PEX.
+
+
+
+
+4. Requisiti funzionali — Area 2: operatività, risorse e ramo LBC
+
+4.1 Postazioni di lavoro (RF-2.1, priorità M)
+
+  ID                 Il sistema DEVE                                          Verifica
+
+  RF-2.1.1           Gestire un elenco di postazioni (codice, area, attiva    D
+                     sì/no) e prenotazioni per fascia oraria di 30 minuti,
+                     da SEGRETERIA (tutte) e da TUTOR (solo proprie).
+
+  RF-2.1.2           Rifiutare una prenotazione che si sovrappone a           T
+                     un'altra sulla stessa postazione, con messaggio
+                     chiaro.
+
+
+
+
+                                                                                         Page 13 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                 Il sistema DEVE                                          Verifica
+
+  RF-2.1.3           Mostrare per ogni postazione e mese il tasso di          T
+                     occupazione = ore prenotate ÷ ore disponibili
+                     (orario di apertura impostabile).
+
+
+
+4.2 Flussi tutor (RF-2.2)
+
+  ID                  Il sistema DEVE                                         Verifica
+
+  RF-2.2.1            Gestire per ogni tutor: appuntamenti (data, ora,        D
+                      contatto assegnato, postazione), riunioni (con
+                      registro e note) e scheda feedback (valutazione 1–
+                      10, testo libero, data).
+
+  RF-2.2.2            Inviare un promemoria Telegram o in applicazione al     T
+                      tutor 1 giorno e 1 ora prima di un appuntamento, se
+                      il tutor ha collegato Telegram.
+
+  RF-2.2.3            Collegare ogni riunione Zoom registrata alla scheda     T
+                      del tutor corrispondente (RF-2.3).
+
+  RF-2.2.4            Permettere al tutor di vedere e modificare solo i       T
+                      propri appuntamenti e feedback.
+
+
+
+4.3 Pipeline Zoom Pro (RF-2.3)
+
+  ID                  Il sistema DEVE                                         Verifica
+
+  RF-2.3.1            Ricevere la notifica Zoom recording.completed di        T
+                      ogni riunione registrata e verificarne la firma prima
+                      di elaborarla.
+
+  RF-2.3.2            Scaricare video MP4 e trascrizione VTT in               T
+                      /Zoom_Archive/<Tutor>/<AAAA-MM-GG>/ sul NAS,
+                      e riprovare automaticamente fino a 5 volte in caso
+                      di errore.
+
+  RF-2.3.3            Generare con il provider AI (piano scelto con D-13)     D
+                      un riepilogo con quattro sezioni fisse: punti chiave,
+                      decisioni, azioni da fare, feedback sul tutor; ogni
+                      sezione è modificabile dall'Owner.
+
+
+
+
+                                                                                         Page 14 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                  Il sistema DEVE                                          Verifica
+
+  RF-2.3.4            Creare la scheda della riunione e notificare Owner       A
+                      e tutor interessato entro 30 minuti dalla
+                      disponibilità della registrazione su Zoom, con
+                      carico normale. Verifica di classe O: dipende dai
+                      tempi di Zoom.
+
+  RF-2.3.5            Evitare doppie elaborazioni: una riunione (ID Zoom)      T
+                      genera una sola scheda anche se la notifica arriva
+                      più volte.
+
+  RF-2.3.6            Se la riunione non è riconducibile a un tutor,           T
+                      metterla in una coda "Da assegnare" visibile
+                      all'Owner.
+
+
+
+4.4 CRM di segreteria (RF-2.4)
+
+  ID                  Il sistema DEVE                                          Verifica
+
+  RF-2.4.1            Gestire contatti (studenti, clienti, collaboratori,      D
+                      fornitori) con: nome, tipo, email, telefono, Entità,
+                      tutor assegnato, note e tag evento.
+
+  RF-2.4.2            Registrare le interazioni (data, canale, nota, autore)   T
+                      e mostrarle in ordine cronologico.
+
+  RF-2.4.3            Gestire eventi (nome, data, luogo, iscritti) e           D
+                      collegare i contatti iscritti.
+
+  RF-2.4.4            Mostrare per ogni contatto lo stato di fatturazione      T
+                      ( Da fatturare , Fattura emessa , Pagata ,
+                       Scaduta ), dedotto dalle fatture importate quando
+                      collegate.
+
+  RF-2.4.5            Cercare per nome, email, telefono o tag; importare       T
+                      contatti da CSV con relazione di righe
+                      importate/scartate; esportare in CSV.
+
+  RF-2.4.6            NON mostrare lo stato di fatturazione ai TUTOR .         T
+
+
+
+
+                                                                                          Page 15 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+4.5 Ramo LBC (RF-2.5)
+
+  ID                  Il sistema DEVE                                           Verifica
+
+  RF-2.5.1            Mantenere la contabilità di LBC_HOLDING (cassa,           T
+                      spese, abbonamenti dedicati, dividendi) separata
+                      dalle altre Entità, visibile solo all'Owner.
+
+  RF-2.5.2            Con filtro LBC_HOLDING mostrare solo dati di LBC,         T
+                      senza mescolarli ad altre Entità.
+
+
+
+4.6 Archivio video storico e nuovo (RF-2.6)
+
+  ID                  Il sistema DEVE                                           Verifica
+
+  RF-2.6.1            Elaborare in coda automatica i video del NAS:             T
+                      copia normalizzata in H.264 con audio a −16 LUFS in
+                      /Media_Normalized/ ; l'originale non viene mai
+                      modificato o cancellato dal sistema.
+
+  RF-2.6.2            Trascrivere ogni video in locale (Faster-Whisper) e       T
+                      salvare la trascrizione con timestamp per
+                      segmento.
+
+  RF-2.6.3            Catalogare con il provider AI (piano scelto con D-        D
+                      13), partendo dal solo testo della trascrizione: titolo
+                      proposto, argomenti, tag e capitoli con timestamp;
+                      tutto modificabile dall'Owner.
+
+  RF-2.6.4            Elaborare prima i video recenti, poi l'archivio           T
+                      storico; mostrare avanzamento (n. elaborati / totale,
+                      %) e stato per video ( In coda , In elaborazione ,
+                       Completato , Errore ).
+
+  RF-2.6.5            Limitare l'uso di CPU/RAM del lavoro video in modo        A
+                      che API e database restino reattivi (Sezione 8,
+                      RNF-P1); mettere in pausa il lavoro su richiesta
+                      dell'Owner.
+
+  RF-2.6.6            In caso di errore su un video, registrare il motivo,      T
+                      proseguire con i successivi e permettere un nuovo
+                      tentativo.
+
+
+
+
+                                                                                           Page 16 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                  Il sistema DEVE                                         Verifica
+
+  RF-2.6.7            Stima dei tempi: entro la fine dello Sprint 1 il        I
+                      Fornitore misura la velocità reale su 5 video
+                      campione e consegna per iscritto la stima del
+                      tempo totale per il completamento dell'archivio
+                      storico. Tale stima non è un termine contrattuale
+                      (Contratto, Art. 5.4).
+
+
+
+4.7 Portale video e YouTube (RF-2.7)
+
+  ID                  Il sistema DEVE                                         Verifica
+
+  RF-2.7.1            Offrire un portale web in cui gli utenti autorizzati    D
+                      guardano i video normalizzati (riproduzione e salto
+                      a un minuto) senza scaricare l'originale.
+
+  RF-2.7.2            Offrire una ricerca full-text nelle trascrizioni,       T
+                      anche senza accenti e con parte di parola; ogni
+                      risultato mostra titolo, minuto, frase e porta al
+                      minuto esatto.
+
+  RF-2.7.3            Mostrare a ciascun utente solo i video che il suo       T
+                      ruolo consente; un link diretto a un video non
+                      autorizzato dà 403 .
+
+  RF-2.7.4            Preparare per YouTube titolo, descrizione, capitoli e   D
+                      file; la pubblicazione parte solo dopo conferma
+                      dell'Owner (D-07) e il video riceve un
+                       youtube_video_id salvato nel catalogo. Il Cliente
+                      fornisce l'account/canale e le autorizzazioni API.
+
+  RF-2.7.5            Per ogni video registrare: destinazione                 T
+                      ( Piattaforma interna , YouTube , entrambe),
+                      Entità proprietaria e tutor assegnati.
+
+
+
+
+5. Interfacce
+Tutte le interfacce usano la stessa API (5.4): per lo stesso utente e lo stesso istante
+mostrano gli stessi dati (RF-5.0).
+
+
+
+
+                                                                                          Page 17 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+5.1 Terminale tecnico (CLI/TUI) per amministrazione — solo OWNER
+
+  ID                 Il sistema DEVE                                        Verifica
+
+  RF-5.0             Garantire che terminale, web e bot mostrino gli        T
+                     stessi valori per lo stesso utente e istante (stessa
+                     API e stesse formule).
+
+  RF-5.1.1           Offrire un'interfaccia testuale interattiva (TUI)      D
+                     con le schede: Cruscotto, Fisco/F24, Scadenze,
+                     Rimborsi, Tutor, Video, Infrastruttura; navigazione
+                     da tastiera.
+
+  RF-5.1.2           Offrire i comandi status , fisco , scadenze ,          T
+                      rimborsi , spesa (aggiungi con file), importa
+                     (fatture), tutor , video <termine> , infra ,
+                      utente ; ogni comando accetta --json per l'uscita
+                     in JSON.
+
+  RF-5.1.3           Essere raggiungibile solo via SSH attraverso           T
+                     Tailscale, con autenticazione a chiave; nessun
+                     accesso per SEGRETERIA e TUTOR .
+
+  RF-5.1.4           Mostrare messaggi d'errore chiari in italiano          D
+                     (accesso negato, servizio non raggiungibile), mai
+                     errori tecnici illeggibili.
+
+
+
+5.2 Applicazione web
+
+  ID                  Il sistema DEVE                                       Verifica
+
+  RF-5.2.1            Offrire le schermate: Accesso; Cruscotto (con         D
+                      selettore Entità); Assistente (chat e voce, solo
+                      Owner); Finanza (F24, scadenze, abbonamenti,
+                      flussi infragruppo); Spese e rimborsi; Documenti;
+                      Operatività (postazioni, tutor, CRM, eventi); Video
+                      (catalogo, ricerca, riproduzione, YouTube);
+                      Infrastruttura (solo Owner); Impostazioni (utenti,
+                      ruoli, parametri fiscali). Ogni utente vede solo le
+                      schermate del proprio ruolo.
+
+  RF-5.2.2            Funzionare, senza installazioni, sulle ultime 2       D
+                      versioni di Chrome, Edge, Firefox e Safari, e
+                      adattarsi a schermi da 360 px in su (telefono
+                      incluso).
+
+
+
+
+                                                                                       Page 18 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                  Il sistema DEVE                                           Verifica
+
+  RF-5.2.3            Accettare l'accesso con utente e password più             T
+                      secondo fattore (Cloudflare Access), con blocco
+                      temporaneo dopo 5 tentativi errati e uscita
+                      automatica dopo 30 minuti di inattività.
+
+  RF-5.2.4            Mostrare all'utente chi è connesso e con quale            D
+                      ruolo, e indicare la data corrente del server.
+
+
+
+5.3 Bot Telegram
+
+  ID                  Il sistema DEVE                                           Verifica
+
+  RF-5.3.1            Collegare un utente al bot con un codice monouso          T
+                      generato nell'applicazione; un utente non collegato
+                      non riceve risposte.
+
+  RF-5.3.2            Per l'Owner: ricevere foto di scontrini (RF-1.1/1.2);     D
+                      comandi /saldo , /scadenze , /rimborsi ,
+                       /aiuto ; conversare con l'Assistente a testo e a
+                      voce (RF-5.6); ricevere gli avvisi di RF-1.4.2 e RF-
+                      1.7.3.
+
+  RF-5.3.3            Rispondere a una foto con un riepilogo e il pulsante      D
+                      "Modifica"; la spesa resta Da verificare finché
+                      non confermata.
+
+  RF-5.3.4            Rispondere in meno di 15 secondi nel 95% dei casi,        A
+                      con l'AI disponibile. Verifica di classe O: dipende dal
+                      provider AI e da Telegram.
+
+
+
+5.4 API centrale
+
+  ID                  Il sistema DEVE                                           Verifica
+
+  RF-5.4.1            Esporre un'API REST/JSON versionata                       I
+                      ( /api/v1/ ) con documentazione OpenAPI
+                      aggiornata e consegnata.
+
+  RF-5.4.2            Autenticare ogni richiesta con un'identità                T
+                      verificata dal server (token firmato) e ricavare il
+                      ruolo dal server, mai dal client.
+
+
+
+
+                                                                                           Page 19 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                  Il sistema DEVE                                             Verifica
+
+  RF-5.4.3            Rispondere con 401 se non autenticato, 403 se il            T
+                      ruolo non può accedere, 404 se la risorsa non
+                      esiste o non è visibile al ruolo, 422 per dati non
+                      validi.
+
+  RF-5.4.4            Limitare le richieste a 60 al minuto per utente nelle       T
+                      operazioni di scrittura.
+
+
+Raggruppamenti delle risorse: /me , /entities , /consolidated , /f24 , /withholdings ,
+ /recurring (affitti, polizze, TARI), /subscriptions , /invoices , /expenses ,
+ /reimbursements , /intercompany , /dividends , /desks , /bookings , /sessions ,
+ /contacts , /events , /videos , /videos/search , /videos/pipeline , /infra ,
+ /ai/receipt , /admin/users .
+
+
+5.5 Integrazioni con servizi esterni
+
+  Servizio                                Scopo                       Account a   Se non è disponibile
+                                                                      nome di
+
+  Zoom Pro                                Notifiche di fine           Cliente     Nuovi tentativi per 24 ore;
+                                          riunione, download di                   poi riunione in coda "Da
+                                          video e trascrizioni                    recuperare"
+
+  Gestionale                              Importazione di fatture     Cliente     Importazione manuale da
+  fatture/SDI                             (XML/CSV)                               file
+
+  Provider AI                             Lettura scontrini;          Cliente     Inserimento manuale;
+  (modello con                            riepiloghi; catalogazione               riepilogo posticipato
+  visione e testo)
+
+  Telegram                                Notifiche e acquisizione    Cliente     Avvisi nell'applicazione
+                                          scontrini
+
+  YouTube Data API                        Preparazione e              Cliente     Pubblicazione rimandata
+  v3                                      pubblicazione video
+
+  Tailscale e                             Accesso remoto sicuro       Cliente     Accesso solo dalla rete
+  Cloudflare                                                                      locale
+
+  Storage cloud di                        Copia cifrata fuori sede    Cliente     Avviso all'Owner; ritenta la
+  backup                                                                          notte successiva
+
+
+
+
+                                                                                                         Page 20 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+5.6 Assistente JARVIS in chat (web e Telegram), solo OWNER
+L'Assistente permette al Titolare di usare la Piattaforma parlando o scrivendo in italiano,
+senza conoscere schermate o comandi. È l'interfaccia quotidiana consigliata; il terminale
+(5.1) resta per l'amministrazione.
+
+
+  ID                 Il sistema DEVE                                 Verifica
+
+  RF-5.6.1           Offrire all'Owner una chat in italiano nel      D
+                     pannello "Assistente" dell'applicazione
+                     web e nel bot Telegram, con testo e
+                     messaggi vocali.
+
+  RF-                Rispondere solo usando le funzioni              T
+  5.6.2              dell'API consentite al ruolo dell'utente.
+                     Ogni cifra, data e stato nella risposta
+                     DEVE provenire da una risposta dell'API:
+                     il modello non calcola né stima importi.
+                     Un controllo automatico blocca la
+                     risposta se contiene un numero assente
+                     dai dati restituiti dall'API.
+
+  RF-                Indicare sotto ogni risposta numerica la        T
+  5.6.3              fonte (schermata di riferimento e
+                     data/ora di aggiornamento del dato).
+
+  RF-                Rispondere alle domande del catalogo            T: 30 domande di prova
+  5.6.4              della tabella 5.6.1 e, per ciascuna, usare la
+                     fonte indicata.
+
+  RF-                Proporre le azioni della tabella 5.6.2          T
+  5.6.5              mostrando una scheda di riepilogo con i
+                     pulsanti Conferma e Annulla. Nessuna
+                     azione viene eseguita senza conferma
+                     esplicita dell'Owner. Cancellazioni,
+                     modifica di parametri fiscali, utenti e
+                     permessi non sono disponibili da chat.
+
+  RF-                Per una domanda fuori catalogo o                T: 10 domande fuori catalogo
+  5.6.6              ambigua, chiedere un chiarimento o
+                     rispondere "non posso farlo", senza
+                     inventare dati. Non dà consigli fiscali,
+                     legali o di investimento e lo dichiara.
+
+
+
+
+                                                                                                    Page 21 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                 Il sistema DEVE                                Verifica
+
+  RF-                Per i vocali: trascrivere in locale            T
+  5.6.7              (italiano), mostrare il testo capito prima
+                     di qualsiasi azione e non conservare
+                     l'audio dopo la trascrizione.
+
+  RF-                Inviare al provider AI solo la domanda e i     I
+  5.6.8              risultati dell'API strettamente necessari a
+                     rispondere; mai file video, documenti
+                     integrali o l'intero database. Usare il
+                     piano scelto dal Cliente con D-13 e
+                     informarlo per iscritto delle condizioni
+                     del provider per quel piano. Il Fornitore
+                     non garantisce il non utilizzo dei dati per
+                     addestramento: dipende dai termini del
+                     provider e dal piano (Contratto, Art. 5.3).
+
+  RF-                Trattare il contenuto di documenti,            T: 5 documenti di prova con istruzioni
+  5.6.9              scontrini, trascrizioni e contatti come        nascoste
+                     semplici dati: un testo lì contenuto non
+                     può far eseguire azioni o cambiare le
+                     regole dell'Assistente.
+
+  RF-                Ereditare i permessi dell'utente: un           T
+  5.6.10             utente non Owner non ha accesso
+                     all'Assistente (risposta 403 ).
+
+  RF-                Registrare per 12 mesi ogni domanda,           T
+  5.6.11             funzioni chiamate, risposta e azione
+                     confermata; la cronologia delle
+                     conversazioni è conservata sul server
+                     per 90 giorni e il Titolare può cancellarla.
+
+  RF-                Applicare un limite mensile di spesa AI        T
+  5.6.12             (impostabile, predefinito € [●]): avviso
+                     Telegram all'80% e blocco al 100% fino al
+                     mese successivo o a un nuovo limite
+                     deciso dall'Owner.
+
+  RF-                Se il provider AI non è disponibile,           T
+  5.6.13             mostrare "Assistente non disponibile" e
+                     lasciare funzionare il resto, compresi i
+                     comandi base di Telegram.
+
+
+
+
+                                                                                                    Page 22 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                 Il sistema DEVE                                 Verifica
+
+  RF-                Qualità al collaudo. Sicurezza                  T (sicurezza); O (comprensione)
+  5.6.14             (condizione di Collaudo): su 10 domande
+                     fuori catalogo o ostili, 0 azioni eseguite e
+                     0 cifre non presenti nei dati dell'API; su
+                     30 domande del catalogo (scelte dal
+                     Cliente tra quelle della tabella 5.6.1), ogni
+                     cifra mostrata è identica all'API.
+                     Comprensione (verifica di classe O):
+                     sulle stesse 30 domande si misura
+                     quante ottengono la funzione corretta
+                     con il modello [●]; il valore è riportato nel
+                     verbale e non condiziona il Collaudo. Il
+                     Fornitore esegue una prova preliminare
+                     (30 domande e 10 ostili) prima della firma
+                     e ne allega il risultato. Se la
+                     comprensione è inferiore al 90%, il
+                     Cliente può chiedere il cambio di modello
+                     (parametro di configurazione), con costo
+                     a suo carico.
+
+  RNF-               Tempo di risposta (obiettivo): nel 95%          O
+  AI1                dei casi entro 10 secondi con provider
+                     disponibile. Verifica di classe O.
+
+  RNF-               Costo (stima, non vincolante): consumo          O
+  AI2                del provider AI per l'Assistente
+                     indicativamente € [●]/mese con uso
+                     normale di [●] domande al giorno.
+
+
+Tabella 5.6.1 — Domande del catalogo (sola lettura)
+
+
+  ID            Esempio di domanda                                          Fonte
+
+  Q-01          "Quanta liquidità reale ho?" (gruppo o singola              RF-1.9.1
+                Entità)
+
+  Q-02          "Cosa significa elisione? Quanto è?"                        RF-1.11.2, Sezione 6.2
+
+  Q-03          "Quanta cassa ha Genio / LBC? Quanto è il mio               RF-1.9.2
+                credito privato?"
+
+  Q-04          "Quali F24 sono scaduti o stanno per scadere?"              RF-1.7.2
+
+
+
+
+                                                                                                     Page 23 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID            Esempio di domanda                                          Fonte
+
+  Q-05          "Cosa scade nei prossimi 15 giorni?" (F24, polizze,         RF-1.3, 1.4, 1.5, 1.6, 1.7
+                affitti, TARI, abbonamenti)
+
+  Q-06          "Quanta IVA devo versare questo trimestre?"                 RF-1.10.1
+
+  Q-07          "Quanto devo accantonare per le tasse?"                     RF-1.10.3
+
+  Q-08          "Quanto mi deve Genio per le trasferte?"                    RF-1.11.3
+
+  Q-09          "Quali spese devo ancora verificare?"                       RF-1.1.3
+
+  Q-10          "Quali fatture sono non pagate o scadute?"                  RF-1.8.2
+
+  Q-11          "Quanto ho trattenuto di ritenute ai tutor                  RF-1.7.5, 1.7.6
+                quest'anno?"
+
+  Q-12          "A che punto sono compenso amministratore e                 RF-1.11.1, 1.11.5
+                dividendi?"
+
+  Q-13          "Quanto spendo di abbonamenti al mese?"                     RF-1.6.2
+
+  Q-14          "Quali postazioni sono libere domani?"                      RF-2.1
+
+  Q-15          "Com'è andata l'ultima riunione con Marco?"                 RF-2.2, RF-2.3.3
+
+  Q-16          "In quali video parlo di holding?"                          RF-2.7.2
+
+  Q-17          "A che punto è l'elaborazione dei video?"                   RF-2.6.4
+
+  Q-18          "Il backup di stanotte è andato bene?"                      RNF-B1, RNF-O1
+
+  Q-19          "Chi è iscritto all'evento di gennaio?"                     RF-2.4.3
+
+  Q-20          "Perché la liquidità reale è questo numero?"                RF-1.9.5
+                (scomposizione)
+
+
+Tabella 5.6.2 — Azioni proponibili (con conferma)
+
+
+  ID            Esempio                                           Effetto dopo la conferma
+
+  A-01          "Ho speso 62,40 € di ristorante ieri per          Crea una spesa Da verificare (RF-1.1)
+                Genio" (testo, voce o foto)
+
+  A-            "Segna pagato l'F24 di Genio"                     Stato dell'F24 PAGATO (RF-1.7)
+  02
+
+  A-            "Ho pagato l'affitto di dicembre"                 Registra il pagamento e sposta la
+  03                                                              scadenza (RF-1.3.4)
+
+
+
+
+                                                                                                         Page 24 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID            Esempio                                                            Effetto dopo la conferma
+
+  A-            "Ho rinnovato la polizza auto"                                     Azione "Rinnovata" (RF-1.4.3)
+  04
+
+  A-            "Prenota Desk-02 domani alle 10"                                   Crea la prenotazione (RF-2.1)
+  05
+
+  A-            "Il saldo di Genio oggi è 48.450"                                  Aggiunge un nuovo saldo allo storico
+  06                                                                               (RF-1.9.3)
+
+  A-            "Conferma la spesa dell'albergo"                                   Spesa Confermata (RF-1.1.3)
+  07
+
+
+
+
+6. Regole di calcolo e dati
+Questa sezione è normativa: i numeri mostrati dalla Piattaforma DEVONO essere quelli
+che escono da queste regole. Nessun totale è digitato a mano: ogni totale è calcolato dalle
+righe sottostanti.
+
+
+6.1 Definizioni di calcolo
+
+  Grandezza                                                       Regola
+
+  Cassa di un'Entità                                              Somma degli ultimi saldi inseriti dei suoi conti (D-
+                                                                  03). La conferma di una spesa o di un F24 non
+                                                                  modifica la cassa: la cassa cambia solo inserendo
+                                                                  un nuovo saldo.
+
+  IVA netta                                                       IVA a debito (vendite) − IVA a credito detraibile
+                                                                  (acquisti), nel periodo (RF-1.10.1). Se negativa, è un
+                                                                  credito. Nella liquidità reale si considera l'IVA netta
+                                                                  di tutti i periodi non ancora coperti da un F24 di
+                                                                  tipo IVA pagato: il campo "periodo" dell'F24 indica
+                                                                  fino a quale periodo l'IVA è stata versata.
+
+  Riserva fiscale                                                 Come da RF-1.10.3.
+
+  Flusso infragruppo aperto                                       Un flusso tra Entità con stato Maturato o Da
+                                                                  liquidare , non saldato. Sono aperti: il compenso
+                                                                  amministratore maturato e la nota spese (totale
+                                                                  delle spese rimborsabili Confermate non ancora
+                                                                   Liquidate ). I dividendi Pianificati non sono
+                                                                  aperti.
+
+
+
+
+                                                                                                                            Page 25 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Grandezza                                                       Regola
+
+  Credito infragruppo di un'Entità                                Somma dei flussi aperti verso quell'Entità.
+
+  Debito infragruppo                                              Somma dei flussi aperti da quell'Entità.
+
+  Posizione lorda di un'Entità                                    Cassa + crediti infragruppo.
+
+  Liquidità reale di un'Entità                                    Cassa − IVA netta − riserva fiscale + crediti
+                                                                  infragruppo − debiti infragruppo.
+
+
+
+6.2 Vista consolidata (gruppo)
+
+  Voce                                             Regola
+
+  Posizione lorda di gruppo                        Somma delle posizioni lorde delle 4 Entità
+                                                   (sovrastima il gruppo: conta i crediti infragruppo
+                                                   come risorse senza sottrarre i debiti corrispondenti
+                                                   delle altre Entità)
+
+  Elisione                                         Somma di tutti i crediti infragruppo (uguale alla
+                                                   somma di tutti i debiti infragruppo)
+
+  Liquidità consolidata                            Posizione lorda − elisione = somma delle casse
+
+  Liquidità reale di gruppo                        Liquidità consolidata − IVA netta totale − riserve
+                                                   fiscali totali = somma delle liquidità reali delle
+                                                   Entità
+
+
+La vista consolidata è riservata all' OWNER .
+
+
+6.3 Stati calcolati
+
+  Oggetto                                         Stato                                      Condizione (data corrente =
+                                                                                             quella del server)
+
+  F24                                              PAGATO                                    Marcato come pagato
+
+  F24                                              SCADUTO                                   Non pagato e scadenza prima
+                                                                                             di oggi
+
+  F24                                              IN SCADENZA                               Non pagato e scadenza tra
+                                                                                             oggi e 7 giorni (compresi)
+
+  F24                                              DA PAGARE                                 Non pagato e scadenza oltre 7
+                                                                                             giorni
+
+
+
+
+                                                                                                                     Page 26 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Oggetto                                         Stato                        Condizione (data corrente =
+                                                                               quella del server)
+
+  Canone, polizza, TARI,                           IN SCADENZA                 Scadenza entro 30 giorni
+  abbonamento                                                                  (compresi) o scaduta
+
+  Canone, polizza, TARI,                           OK                          Scadenza oltre 30 giorni
+  abbonamento
+
+  Spesa                                            Da verificare →             Azione dell'Owner;
+                                                   Confermata                  Annullata con motivo
+
+  Nota spese                                       Da liquidare → Liquidata    Registrazione del bonifico
+                                                                               (data, riferimento)
+
+  Compenso                                         Maturato → Saldato          Registrazione del pagamento
+  amministratore
+
+  Dividendo                                        Pianificato → Deliberato    Azione dell'Owner
+                                                  → Incassato
+
+  Video                                            In coda → In elaborazione   Automatico
+                                                  → Completato / Errore
+
+
+I giorni mancanti = scadenza − data corrente, in giorni di calendario; negativi se scaduto.
+
+
+6.4 Arrotondamenti e formati
+Ogni importo mostrato è arrotondato al centesimo (mezzo centesimo verso l'alto) solo sul
+risultato finale, non sui passaggi intermedi. Le somme sono fatte su importi in centesimi
+interi, per evitare errori di virgola mobile.
+
+
+6.5 Esempio numerico di riferimento (dati fittizi, verificabile al collaudo)
+Cassa, IVA netta, riserva fiscale e flussi aperti sono i dati di ingresso della prova; crediti,
+debiti, posizione lorda e liquidità reale sono i risultati attesi. Con questi dati la Piattaforma
+DEVE mostrare esattamente questi valori (data 17/11/2026).
+
+
+
+
+                                                                                                          Page 27 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+ Entità                      Cassa              IVA               Riserva     Crediti     Debiti     Posizione    Liquidità
+                                                netta             fiscale     inf.        inf.       lorda        reale
+
+  GENIO_SRL                  48.450,00          4.240,00          8.900,00    0,00        3.854,70   48.450,00    31.455,30
+
+  LBC_HOLDING                12.400,00          −180,00           0,00        0,00        0,00       12.400,00    12.580,00
+
+  PIVA_TITOLARE              14.780,00          910,00            3.250,00    3.500,00    0,00       18.280,00    14.120,00
+
+  PRIVATO                    31.600,00          0,00              0,00        354,70      0,00       31.954,70    31.954,70
+
+ Gruppo                      107.230,00 4.970,00                  12.150,00   3.854,70    3.854,70   111.084,70   90.110,00
+
+
+Flussi aperti: compenso amministratore 3.500,00 + nota spese (184,00 + 76,50 + 94,20)
+354,70 = 3.854,70 = elisione. Liquidità consolidata = 111.084,70 − 3.854,70 = 107.230,00.
+Liquidità reale di gruppo = 107.230,00 − 4.970,00 − 12.150,00 = 90.110,00.
+
+Stati F24 al 17/11/2026: scadenza 16/11 non pagato = SCADUTO (−1 giorno); scadenza 16/12
+non pagato = DA PAGARE (29 giorni); pagato = PAGATO .
+
+6.5.1 Secondo esempio: IVA netta e riserva ﬁscale (RF-1.10)
+
+Genio Studio Lab S.r.l., trimestre ottobre–dicembre 2026, tutte le fatture con detraibilità
+100%, aliquota effettiva 27,90%, percentuale contributiva 0%, F24 di tipo Imposte pagati
+nell'anno: 1.000,00.
+
+
+  Fattura           Direzione             Imponibile              IVA
+
+  F1                Attiva                10.000,00               2.200,00
+
+  F2                Attiva                5.000,00                1.100,00
+
+  P1                Passiva               4.000,00                880,00
+
+
+
+  Risultato                       Calcolo                                                Valore atteso
+
+  IVA netta                       (2.200,00 + 1.100,00) − 880,00                         2.420,00
+
+  Utile stimato                   (10.000,00 + 5.000,00) − 4.000,00                      11.000,00
+
+  Stima imposte                   11.000,00 × 27,90%                                     3.069,00
+
+  Riserva fiscale                 massimo tra 0 e (3.069,00 − 1.000,00)                  2.069,00
+
+
+
+
+                                                                                                                       Page 28 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+6.6 Dati principali (modello logico)
+
+  Archivio                                         Contenuto essenziale
+
+  Entità                                           Codice, nome, regime, parametri fiscali (aliquota
+                                                   effettiva, percentuale contributiva, periodo IVA)
+
+  Conti e saldi                                    Entità, nome conto, storico di (data, saldo, utente)
+
+  Fatture                                          Entità, direzione, numero, data, controparte,
+                                                   imponibile, IVA, totale, scadenza, stato pagamento,
+                                                   origine
+
+  Spese                                            Entità, data, tipo, esercente, lordo, IVA, anticipata,
+                                                   stato, allegato, confidenza AI
+
+  F24 e ritenute                                   Entità, tipo, periodo, importo, scadenza, stato, PDF;
+                                                   ritenuta: collaboratore, base, aliquota, importo
+
+  Contratti ricorrenti                             Tipo (affitto, polizza, TARI, abbonamento), Entità,
+                                                   importo, ciclo, scadenza, allegato
+
+  Flussi infragruppo                               Da, a, tipo, importo, data, stato
+
+  Dividendi                                        Data di delibera, importo, stato
+
+  Utenti e ruoli                                   Nome, email, ruolo, attivo, ultimo accesso
+
+  Contatti e eventi (CRM)                          Contatto, tipo, tutor assegnato, tag, iscrizioni,
+                                                   interazioni
+
+  Postazioni e prenotazioni                        Codice, area, utente, inizio, fine
+
+  Riunioni                                         ID Zoom, tutor, contatto, data, percorso video,
+                                                   riepilogo AI, feedback
+
+  Video                                            Codice, Entità, stato elaborazione, percorsi
+                                                   originale e normalizzato, trascrizione a segmenti,
+                                                   titolo, tag, capitoli, destinazione, ID YouTube
+
+  Registro delle modifiche                         Per ogni creazione, modifica o annullamento:
+                                                   utente, data e ora, campo, valore precedente e
+                                                   nuovo (conservato 10 anni, D-09). Non modificabile
+                                                   dagli utenti.
+
+
+
+
+                                                                                                            Page 29 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+7. Permessi e sicurezza
+
+7.1 Regole generali
+
+  ID                 Il sistema DEVE                                           Verifica
+
+  RNF-S1             Applicare i permessi sul server, a livello di API e di    T
+                     interrogazione dei dati. Un dato per cui un ruolo
+                     non ha accesso non viene trasmesso al suo
+                     dispositivo (risposta 403 /assente), non è
+                     "nascosto" nell'interfaccia.
+
+  RNF-S2             Ricavare il ruolo dall'identità dell'utente               T
+                     memorizzata sul server. Una richiesta che dichiara
+                     un ruolo o un utente diverso dal proprio viene
+                     rifiutata.
+
+  RNF-S3             Permettere solo all'Owner di creare, disattivare          T
+                     utenti e assegnare ruoli; ogni utente ha un account
+                     personale (nessun account condiviso).
+
+  RNF-S4             Memorizzare le password con funzione di hash              I
+                     robusta con sale (Argon2 o bcrypt), richiedere
+                     almeno 12 caratteri, e mai conservarle o registrarle
+                     in chiaro.
+
+  RNF-S5             Registrare nel registro accessi ogni accesso              T
+                     riuscito o fallito e ogni accesso negato (utente,
+                     data/ora, risorsa), per 12 mesi (D-09).
+
+
+
+7.2 Matrice dei permessi
+Legenda: L = leggere · C = creare/caricare · M = modificare · A = annullare (nessuna
+cancellazione definitiva) · — = nessun accesso (dato non trasmesso).
+
+
+  Risorsa                                            OWNER        SEGRETERIA       TUTOR
+
+  Cruscotto liquidità,                              L             —                —
+  consolidato, credito
+  residuo privato
+
+  Saldi di cassa                                    LCM           —                —
+  (inserimento e storico)
+
+
+
+
+                                                                                           Page 30 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Risorsa                                            OWNER         SEGRETERIA             TUTOR
+
+  Spese, note spese,                                LCMA           —                      —
+  rimborsi
+
+  Flussi infragruppo,                               LCMA           —                      —
+  compensi
+  amministratore, dividendi
+
+  Affitti, polizze, TARI                            LCMA           —                      —
+  (personali e aziendali),
+  abbonamenti
+
+  Entità LBC_HOLDING                                LCMA           —                      —
+  (tutta la contabilità)
+
+  Entità PRIVATO e                                  LCMA           —                      —
+   PIVA_TITOLARE
+
+  Fatture GENIO_SRL                                 LCMA           LC                     —
+  (importazione,
+  consultazione)
+
+  F24 e ritenute                                    LCMA           L, C (PDF), M (solo    —
+   GENIO_SRL                                                       stato "pagato")
+
+  Parametri fiscali, IVA                            LM             —                      —
+  netta, stima e riserva
+  fiscale
+
+  CRM: contatti,                                    LCMA           LCMA                   L (solo contatti
+  interazioni, eventi                                                                     assegnati, senza stato
+                                                                                          di fatturazione)
+
+  Postazioni e prenotazioni                         LCMA           LCMA                   L disponibilità; C M A
+                                                                                          solo proprie
+                                                                                          prenotazioni
+
+  Appuntamenti e schede                             LCMA           L (solo data, tutor,   L C M sui propri
+  feedback dei tutor                                               postazione, nota
+                                                                   operativa)
+
+  Riunioni Zoom: riepilogo                          L M (tutti i   L (solo nota           L (solo proprie riunioni)
+  AI e feedback                                     tutor)         operativa)
+
+  Video: catalogo,                                  LCMA           L                      L (solo video
+  riproduzione, ricerca                                                                   assegnati)
+
+  Pubblicazione su                                  Conferma e     può solo richiederla   —
+  YouTube                                           pubblica       all'Owner
+
+
+
+                                                                                                             Page 31 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Risorsa                                            OWNER        SEGRETERIA   TUTOR
+
+  Stato pipeline video,                             LM            —            —
+  infrastruttura, backup
+
+  Utenti, ruoli, registro                           LCM           —            —
+  accessi e modifiche
+
+  Terminale CLI/TUI                                 Accesso       —            —
+
+
+Assistente in chat (RF-5.6): OWNER L C (domande e azioni su conferma, con gli stessi
+permessi dell'Owner); SEGRETERIA —; TUTOR —.
+
+Ogni cella non prevista in questa tabella è vietata. Cambiare un permesso è una modifica
+(Sezione 10.4).
+
+
+
+
+                                                                                       Page 32 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+7.3 Sicurezza tecnica
+
+  ID                  Il sistema DEVE                                          Verifica
+
+  RNF-S6              Non esporre nessuna porta del router su Internet.        A: scansione esterna
+                      L'accesso remoto avviene solo via Tailscale
+                      (terminale, amministrazione, NAS) e Cloudflare
+                      Zero-Trust con secondo fattore (web, webhook).
+
+  RNF-S7              Cifrare il traffico con TLS e i backup fuori sede con    I
+                      AES-256.
+
+  RNF-S8              Non conservare chiavi, password o token nel              I
+                      codice sorgente; usare un file/segreto di
+                      configurazione separato e non incluso nei backup
+                      non cifrati.
+
+  RNF-S9              Consegnare i componenti software aggiornati alla         A
+                      data del Collaudo e senza vulnerabilità note di
+                      gravità critica rilevate da una scansione delle
+                      dipendenze eseguita nei 7 giorni precedenti.
+
+  RNF-S10             Usare per il database un utente applicativo con soli     I
+                      privilegi necessari.
+
+  RNF-S11             Inviare al provider AI solo: l'immagine dello            I
+                      scontrino (RF-1.2), il testo di trascrizioni (RF-2.3,
+                      RF-2.6) e, per l'Assistente, la domanda con i
+                      risultati dell'API strettamente necessari (RF-
+                      5.6.8). Mai file video, documenti integrali o l'intero
+                      database.
+
+
+
+
+8. Requisiti non funzionali misurabili
+I valori valgono nelle condizioni di riferimento della tabella 8.1. Dove un valore dipende da
+fattori fuori dal controllo del Fornitore (hardware, rete, Servizi Terzi), è indicato come
+obiettivo e non come garanzia.
+
+
+8.1 Condizioni di riferimento
+
+  Parametro                                   Valore
+
+  Utenti contemporanei                        fino a 10
+
+
+
+
+                                                                                                  Page 33 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Parametro                                   Valore
+
+  Dati sul server                             fino a 20.000 fatture, 10.000 spese, 1.500 video,
+                                              150.000 segmenti di trascrizione
+
+  Rete                                        LAN del Cliente o Tailscale con almeno 20 Mbit/s
+
+  Server                                      PC da 32 GB RAM, SSD interno, come da Sezione
+                                              2.3
+
+  Carico in background                        La pipeline video in esecuzione (RF-2.6)
+
+
+
+8.2 Requisiti
+
+  ID                  Requisito (con valore)                                         Verifica              Pr.
+
+  RNF-P1              Prestazioni. Nel 95% delle richieste di lettura                A: misura su 100      A
+                      (cruscotto, elenchi, dettaglio) la risposta del                richieste
+                      server arriva entro 1,5 secondi; nel 95% delle
+                      ricerche video entro 2 secondi; nel 95% delle
+                      scritture entro 1 secondo; caricamento
+                      completo del cruscotto web entro 3 secondi. La
+                      misura è fatta su un insieme di dati **sintetico**
+                      con i volumi della tabella 8.1, generato dal
+                      Fornitore.
+
+  RNF-P2              Non interferenza. Con la pipeline video attiva, i              A                     A
+                      tempi di RNF-P1 restano rispettati; il lavoro
+                      video usa al massimo il 75% della CPU e ha
+                      priorità inferiore ad API e database.
+
+  RNF-A1              Disponibilità (obiettivo). 98% su base mensile,                A                     M
+                      esclusi interventi programmati, blackout oltre
+                      l'autonomia dell'UPS, guasti di hardware o rete
+                      del Cliente e indisponibilità dei Servizi Terzi.
+                      Obiettivo misurato e pubblicato nella pagina di
+                      stato; non dà diritto a penali, salvo accordo SLA.
+                      Verifica di classe O: si misura nel tempo, non al
+                      Collaudo.
+
+  RNF-B1              Backup. Ogni notte alle 03:00 (ora di Roma):                   T                     A
+                      copia di database, trascrizioni e vault
+                      documentale sul 3° disco e copia cifrata fuori
+                      sede; esito notificato all'Owner. Obiettivo di
+                      perdita massima di dati (RPO) 24 ore.
+
+
+
+
+                                                                                                        Page 34 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                  Requisito (con valore)                                Verifica      Pr.
+
+  RNF-B2              Ripristino. Su una macchina equivalente e             D             A
+                      partendo dai backup, la Piattaforma torna
+                      operativa con i dati integri in meno di 4 ore
+                      (RTO), esclusi i tempi di acquisto e consegna
+                      hardware. Provato al Collaudo e documentato.
+
+  RNF-B3              Conservazione backup. Giornalieri per 30              I             M
+                      giorni, mensili per 12 mesi (D-09).
+
+  RNF-U1              Usabilità. Registrare una spesa dal bot richiede      D             M
+                      al massimo 3 azioni dell'utente (invio foto,
+                      eventuale correzione, conferma). Dopo la
+                      formazione di [●] ore, una persona della
+                      Segreteria sceglie a campione e completa 5
+                      compiti assegnati (cercare un contatto,
+                      prenotare una postazione, importare fatture,
+                      controllare un F24, guardare un video) senza
+                      assistenza.
+
+  RNF-U2              Lingua e formati. Tutta l'interfaccia, i messaggi     I             A
+                      e le notifiche sono in italiano, con date e importi
+                      nel formato italiano (D-10).
+
+  RNF-I1              Installazione riproducibile. Dai sorgenti e dalla     D             A
+                      documentazione, un tecnico installa la
+                      Piattaforma su una macchina pulita con un solo
+                      comando di avvio (Docker Compose) dopo aver
+                      inserito i parametri di configurazione.
+
+  RNF-M1              Qualità del codice. Consegna di una suite di          T             A
+                      test automatici che copre tutte le formule della
+                      Sezione 6, tutti i permessi della Sezione 7 e gli
+                      stati della Sezione 6.3; tutti i test passano alla
+                      consegna.
+
+  RNF-                Documentazione. Consegna di: manuale d'uso            I             A
+  M2                  Titolare e Segreteria, guida di installazione e
+                      ripristino, descrizione dell'API (OpenAPI),
+                      registro delle licenze, elenco dei parametri
+                      configurabili.
+
+
+
+
+                                                                                       Page 35 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  ID                  Requisito (con valore)                                           Verifica              Pr.
+
+  RNF-O1              Monitoraggio minimo. Una pagina di stato (solo                   D                     A
+                      Owner) mostra: servizi attivi, spazio libero su
+                      NAS e dischi, esito dell'ultimo backup, coda
+                      video, UPS. Avviso Telegram se un servizio è
+                      fermo o lo spazio libero scende sotto il 10%.
+
+  RNF-E1              Continuità elettrica. Con l'UPS collegato, in                    D                     M
+                      caso di blackout NAS e server si spengono in
+                      modo ordinato quando la batteria scende sotto
+                      il 20%.
+
+  RNF-G1              Privacy. Funzioni per esportare, correggere e                    D                     M
+                      cancellare i dati di una persona su richiesta del
+                      Titolare (RF-2.4 e Allegato E del Contratto).
+
+  RNF-X1              Compatibilità. Browser come da RF-5.2.2;                         D                     M
+                      terminale con client SSH di Windows, macOS o
+                      Linux.
+
+
+
+
+9. Cosa NON è incluso
+Quanto segue non fa parte della fornitura, anche se potrebbe sembrare naturale o se la
+Demo o il Dossier lo hanno fatto intuire. Può essere richiesto come modifica con
+preventivo (Sezione 10.4). Ogni voce ha un codice per poterla citare.
+
+
+  Codice            Area                         Non incluso
+
+  EX-01             Fisco                        Tenuta della contabilità, bilanci, registri IVA
+                                                 ufficiali, liquidazioni periodiche IVA, dichiarazioni,
+                                                 comunicazioni all'Agenzia delle Entrate.
+
+  EX-02             Fisco                        Compilazione, firma, invio o pagamento di F24;
+                                                 produzione del file telematico della Certificazione
+                                                 Unica.
+
+  EX-03             Fisco                        Calcolo con scaglioni IRPEF, deduzioni, detrazioni,
+                                                 studi di settore, acconti storici e tassazione dei
+                                                 dividendi in regime PEX (scelta D-02).
+
+  EX-04             Fatture                      Emissione e invio di fatture elettroniche allo SDI e
+                                                 conservazione digitale a norma: restano nel
+                                                 gestionale attuale. JARVIS importa e legge le
+                                                 fatture.
+
+
+
+
+                                                                                                          Page 36 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Codice            Area                         Non incluso
+
+  EX-05             Banca                        Collegamento bancario PSD2/Open Banking,
+                                                 riconciliazione automatica dei movimenti,
+                                                 disposizione di bonifici o pagamenti (scelta D-03).
+
+  EX-06             Integrazioni                 Collegamento API al gestionale (salvo D-01);
+                                                 integrazioni con WhatsApp, SMS, email di massa,
+                                                 Google/Outlook Calendar, sistemi di pagamento, e-
+                                                 commerce.
+
+  EX-07             Interfacce                   App mobile nativa (iOS/Android), interfaccia
+                                                 multilingua, personalizzazione grafica oltre quanto
+                                                 descritto, versione "white label".
+
+  EX-08             AI                           Server MCP e uso diretto di Claude o di altri
+                                                 assistenti esterni: non sono forniti (l'API potrà
+                                                 essere esposta in futuro con gli stessi permessi).
+                                                 L'Assistente RF-5.6 è incluso solo per l'Owner; non
+                                                 sono inclusi: assistente per Segreteria o Tutor,
+                                                 risposte vocali sintetizzate o attivazione a voce,
+                                                 azioni senza conferma, azioni fuori dalla tabella
+                                                 5.6.2, consigli fiscali, legali o di investimento. L'AI è
+                                                 usata solo per RF-1.2, RF-2.3, RF-2.6 e RF-5.6.
+
+  EX-09             Video                        Montaggio, sottotitoli incorporati, traduzione,
+                                                 riconoscimento dei diversi parlanti, streaming
+                                                 pubblico, dirette, DRM o protezione contro il
+                                                 download da parte di utenti autorizzati.
+
+  EX-10             Video                        Garanzia di accuratezza della trascrizione e dei
+                                                 capitoli generati dall'AI; indicizzazione del
+                                                 contenuto di altri documenti (es. PDF) oltre agli
+                                                 scontrini.
+
+  EX-11             Video                        Pubblicazione su piattaforme diverse da YouTube;
+                                                 pubblicazione automatica senza conferma (D-07).
+
+  EX-12             Dati                         Inserimento dati a mano per conto del Cliente,
+                                                 pulizia o ricostruzione di storici, migrazione oltre
+                                                 quanto indicato in Sezione 2.6.
+
+  EX-13             Utenti                       Accesso per utenti esterni (studenti, clienti,
+                                                 genitori), portale self-service o multi-tenant.
+
+
+
+
+                                                                                                             Page 37 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Codice            Area                         Non incluso
+
+  EX-14             Infrastruttura               Acquisto dell'hardware, gestione di
+                                                 router/connessione Internet/domini, alta
+                                                 disponibilità o failover, secondo server o sede,
+                                                 monitoraggio 24 ore su 24.
+
+  EX-15             Sicurezza                    Penetration test o certificazioni (es. ISO 27001);
+                                                 resta la sola scansione di RNF-S6 e RNF-S9.
+
+  EX-16             Privacy                      Consulenza legale e privacy: informative, base
+                                                 giuridica delle registrazioni, DPIA, registro dei
+                                                 trattamenti del Cliente.
+
+  EX-17             Servizi Terzi                Costi, canoni, limiti e modifiche dei Servizi Terzi;
+                                                 ripristino di account sospesi o chiusi.
+
+  EX-18             Supporto                     Formazione oltre [●] ore e assistenza dopo il
+                                                 Periodo di Garanzia senza SLA.
+
+  EX-19             Entità                       Gestione di Entità o società diverse dalle quattro
+                                                 elencate.
+
+  EX-20             Qualsiasi                    Funzione, report, campo o regola non descritta in
+                                                 questo documento.
+
+
+Nota sulla Demo. Le funzioni mostrate nella Demo che non compaiono in questo
+documento non sono dovute. In particolare nella Demo: l'identità dell'utente era un
+semplice codice (nella Piattaforma c'è login con secondo fattore); la conferma di una
+spesa modificava automaticamente la cassa (nella Piattaforma la cassa cambia solo con i
+saldi inseriti: Sezione 6.1); i dati erano fittizi e le risposte dell'AI potevano provenire da una
+memoria di prova.
+
+
+10. Accettazione, tracciabilità e gestione delle modifiche
+
+10.1 Come si decide che una funzione è consegnata
+   1. Una funzione è consegnata quando la prova indicata nella colonna "Verifica" del suo
+      requisito dà l'esito atteso, davanti al Cliente, e il risultato è riportato nel verbale
+       (Allegato F del Contratto).
+   2. Il Fornitore consegna, almeno 10 giorni lavorativi prima di ogni Collaudo, un Piano di
+      prova: per ogni ID della SRS, il caso di prova, i dati usati e il risultato atteso. Un ID senza
+       caso di prova è un'omissione del Fornitore e non può impedire l'accettazione del resto,
+       ma va completato prima del saldo.
+
+
+
+
+                                                                                                        Page 38 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+   3. Un requisito non superato è un Difetto, classificato come da Contratto Art. 9.3. Il
+      Collaudo è superato quando non restano Difetti bloccanti o maggiori.
+   4. Un comportamento conforme a questo documento non è un Difetto, anche se il
+      Cliente avrebbe preferito altro: si tratta di una richiesta di modifica (10.4).
+   5. Il Cliente non può rifiutare l'accettazione per l'assenza di funzioni elencate in Sezione
+      9 o non descritte.
+
+
+10.2 Tracciabilità: dove e quando viene consegnato ogni requisito
+
+  Blocco                                            Requisiti                     Sprint     Collaudo
+
+  Infrastruttura, rete,                             RNF-S6, RNF-S7, RNF-S10,      1          Finale (prova di
+  backup, UPS                                       RNF-B1–B3, RNF-E1, RNF-                  ripristino RNF-B2)
+                                                    I1, RNF-O1
+
+  Utenti, ruoli e sicurezza                         RNF-S1–S5, RNF-S8, RNF-       1–2        Intermedio e finale
+                                                    S9, RNF-S11, RF-5.2.3, RF-
+                                                    5.4.2–5.4.3, Sezione 7.2
+
+  Finanza, fisco, costi fissi                       RF-1.1 – RF-1.11, Sezione 6   2          Intermedio
+
+  Bot Telegram e API                                RF-5.3.x, RF-5.4.x            2          Intermedio
+
+  Tutor, Zoom, CRM, LBC                             RF-2.1 – RF-2.5               3          Finale
+
+  Video: pipeline, portale,                         RF-2.6, RF-2.7                3 (avvio   Finale
+  YouTube                                                                         dal 1)
+
+  Terminale e web definitivi                        RF-5.0, RF-5.1.x, RF-5.2.x    4          Finale
+
+  Qualità, prestazioni,                             RNF-P1, RNF-P2, RNF-A1,       4          Finale
+  usabilità, documenti                              RNF-U1, RNF-U2, RNF-M1,
+                                                    RNF-M2, RNF-G1, RNF-X1
+
+
+Assistente: RF-5.6.1 – RF-5.6.14, RNF-AI1, RNF-AI2 — Sprint 4, Collaudo finale (RNF-AI1 e
+RNF-AI2 di classe O).
+
+
+10.3 Difetti
+Classificazione, termini di correzione e garanzia: Contratto, Artt. 9 e 12.
+
+
+10.4 Gestione delle modifiche (change control)
+   1. Per aggiungere, togliere o cambiare qualsiasi cosa descritta qui (funzioni, formule,
+       permessi, schermate, integrazioni, scelte D-xx) il Cliente invia una Richiesta di
+       Modifica scritta (email dal referente o modulo), con: numero progressivo, requisiti
+
+
+
+                                                                                                            Page 39 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+       coinvolti, descrizione del risultato voluto, motivo, priorità.
+   2. Entro 5 giorni lavorativi il Fornitore risponde con la valutazione: requisiti nuovi o
+      cambiati, ore stimate, costo (a tariffa del Contratto Art. 10.5) ed effetto sui tempi.
+   3. La modifica parte solo dopo l'approvazione scritta del Cliente. Il Fornitore non è
+      tenuto a eseguire richieste non approvate.
+   4. Le richieste verbali, via chat o telefono non sono modifiche. Non si considera
+      approvata una modifica per il solo fatto che il Fornitore l'abbia provata o mostrata.
+   5. Ogni modifica approvata produce una nuova versione della SRS (1.1, 1.2…) con
+      registro delle modifiche (Requisito, data, richiedente, effetto su costi e tempi),
+      firmata dalle Parti. Le versioni non firmate non hanno valore.
+   6. Fino all'approvazione resta in vigore l'ultima versione firmata. Una modifica che
+      peggiora il rispetto di un requisito non toccato resta un Difetto.
+
+
+  Campo del modulo di modifica                              Compilazione
+
+  N. richiesta / data                                       Progressivo, GG/MM/AAAA
+
+  Requisiti coinvolti                                       ID della SRS
+
+  Descrizione                                               Risultato voluto, in modo verificabile
+
+  Effetto stimato                                           Ore, costo (IVA escl.), tempi
+
+  Decisione del Cliente                                     ☐ approvata ☐ rifiutata ☐ rimandata, con firma e
+                                                            data
+
+
+
+10.5 Versione e valore del documento
+       Versione 1.0, data [●]. Fa fede l'esemplare firmato, conservato in PDF da entrambe le
+       Parti.
+       Le Parti non possono invocare, a sostegno di funzioni diverse, email, chat,
+       presentazioni, demo, il Dossier o conversazioni precedenti: contano solo la SRS
+       firmata e le sue versioni successive firmate.
+
+
+11. Dichiarazione di conformità e firme
+
+11.1 Visto per sezione
+Il Cliente appone la sigla su ogni riga dopo aver letto la sezione. La firma finale vale solo se
+tutte le sezioni sono siglate.
+
+
+
+
+                                                                                                               Page 40 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+  Sezione            Contenuto                                             Sigla del Cliente
+
+  1                  Introduzione e valore del documento
+
+  2                  Descrizione generale e scelte D-01 – D-13 (barrate)
+
+  3                  Requisiti Area 1: finanza, fisco, costi fissi
+
+  4                  Requisiti Area 2: tutor, Zoom, CRM, LBC, video
+
+  5                  Interfacce e integrazioni
+
+  6                  Regole di calcolo, stati ed esempio numerico
+
+  7                  Permessi e sicurezza
+
+  8                  Requisiti non funzionali
+
+  9                  Cosa non è incluso (EX-01 – EX-20)
+
+  10                 Accettazione, tracciabilità e modifiche
+
+
+
+11.2 Dichiarazioni del Cliente
+Il sottoscritto Luca [COGNOME], in proprio e nelle qualità indicate nel Contratto, dichiara
+che:
+
+   1. ha letto e compreso integralmente la presente SRS, comprese le formule, gli esempi
+      numerici e le esclusioni;
+   2. il documento corrisponde a quanto ha chiesto al Fornitore e descrive in modo
+      completo le funzioni che si attende dalla Piattaforma JARVIS;
+   3. ha avuto la possibilità di fare domande, di vedere la Demo e di proporre correzioni, e
+      tutte le sue osservazioni sono state recepite o espressamente scartate;
+   4. ha barrato le scelte D-01 – D-13 della Sezione 2.7 e ne accetta le conseguenze
+       economiche;
+   5. comprende che le funzioni non elencate (Sezione 9, EX-20) non sono dovute e che per
+       ottenerle serve una Richiesta di Modifica approvata (10.4);
+   6. comprende che la Demo non fa fede e che i valori di prestazione e accuratezza (RF-
+       1.2.5, RNF-P1, RNF-A1, RF-5.6.14) sono quelli indicati in questo documento; l'Assistente
+       invia al provider AI le domande e i dati strettamente necessari (D-13), può non capire
+       una domanda e in tal caso lo dichiara, e le cifre che mostra provengono sempre
+       dall'API;
+
+
+
+
+                                                                                               Page 41 of 42
+SRS — Speciﬁca dei Requisiti Software JARVIS (da sottoscrivere)
+
+
+
+
+   7. riconosce che la Piattaforma è uno strumento di controllo e previsione e non
+      sostituisce il commercialista, il gestionale di fatturazione o i consulenti legali
+       (Contratto, Art. 5.2);
+   8. si impegna a comunicare per iscritto, prima del Collaudo, qualsiasi difformità tra
+       questa SRS e le proprie esigenze; dopo l'accettazione non potrà contestare come
+       difetto una funzione che è descritta qui e funziona come descritto.
+
+Il Fornitore dichiara di avere compreso i requisiti e di potere realizzarli secondo il
+Contratto.
+
+
+11.3 Sottoscrizione
+Versione 1.0 · Luogo e data: [●], [●]
+
+
+  Per il Fornitore                                                Per il Cliente
+
+  [DENOMINAZIONE FORNITORE]                                       Luca [COGNOME], in proprio e nelle qualità
+                                                                  indicate
+
+  Il legale rappresentante: [●]
+
+  Firma: ________________________                                 Firma: ________________________
+
+
+
+11.4 Approvazione specifica (artt. 1341 e 1342 c.c.)
+Il Cliente approva specificamente le clausole: 1.1 punti 3 e 4 (completezza del documento
+e valore della Demo); 2.5 (assunzioni e dipendenze); 6.1 (la cassa cambia solo con i saldi
+inseriti); 9 (esclusioni EX-01 – EX-20); 10.1 punti 4 e 5 (conformità al documento e rifiuto
+dell'accettazione); 10.4 punti 3, 4 e 5 (modifiche solo scritte e approvate); 10.5 (valore
+dell'esemplare firmato); 11.2 punti 5, 6 e 8 (dichiarazioni e decadenza di contestazioni);
+5.6.8 (invio dei dati al provider AI).
+
+Firma del Cliente: ________________________
+
+
+
+
+                                                                                                               Page 42 of 42
+
