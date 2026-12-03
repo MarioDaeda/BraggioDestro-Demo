@@ -269,6 +269,15 @@
   border-right: 1px solid var(--jv-ice);
 }
 
+/* ── Settori della navigazione orbitale ───────────────────────────── */
+/* Arco cliccabile: transizioni morbide di luminosità e glow (Motion
+   gestisce il resto; qui solo feedback di hover/focus sull'SVG). */
+.jv-arc {
+  cursor: pointer;
+  transition: stroke-opacity 0.25s ease, filter 0.25s ease;
+  outline: none;
+}
+
 /* ── Tipografia dati ───────────────────────────────────────────────── */
 .jv-label {
   font-family: var(--font-mono);

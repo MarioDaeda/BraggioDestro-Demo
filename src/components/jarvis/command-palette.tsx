@@ -18,10 +18,33 @@ const GROUP_ORDER = [
   "Archivio video",
 ];
 
-export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+/* Le voci di navigazione pilotano la scena orbitale (tuffo nel settore). */
+const NAV_TARGETS: Record<string, string> = {
+  "Vai a Finanza": "finanza",
+  "Vai a Riunioni e Zoom": "riunioni",
+  "Vai a Postazioni": "postazioni",
+  "Vai ad Archivio Video": "video",
+  "Vai al CRM": "crm",
+};
+
+export function CommandPalette({
+  open,
+  onOpenChange,
+  onNavigate,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onNavigate?: (id: string) => void;
+}) {
   const { toast } = useToast();
 
   const run = (entry: CommandEntry) => {
+    const target = NAV_TARGETS[entry.label];
+    if (target) {
+      onOpenChange(false);
+      onNavigate?.(target);
+      return;
+    }
     onOpenChange(false);
     toast({
       title: `Mockup · "${entry.label}"`,

@@ -467,6 +467,59 @@ export const COMMANDS: CommandEntry[] = [
   { group: "Archivio video", label: "QBR LBC — novembre", hint: "oggi · in coda", keywords: "riunione lbc" },
 ];
 
+/* ── Postazioni (7 totale: 4 postazioni + 3 aule, SRS RF-3) ──────────── */
+
+export type StationState = "occupata" | "prenotata" | "libera";
+
+export interface Station {
+  id: string;
+  label: string;
+  kind: "postazione" | "aula";
+  state: StationState;
+  detail: string;
+}
+
+export const STATIONS: Station[] = [
+  { id: "P1", label: "Postazione 1", kind: "postazione", state: "occupata", detail: "Elena Ferrari · consultazione LBC · fino 12:00" },
+  { id: "P2", label: "Postazione 2", kind: "postazione", state: "occupata", detail: "Preparazione materiale didattico" },
+  { id: "P3", label: "Postazione 3", kind: "postazione", state: "occupata", detail: "Metodo di studio · Piero Conti · in corso fino 12:30" },
+  { id: "P4", label: "Postazione 4", kind: "postazione", state: "prenotata", detail: "Riunione operativa Genio · 14:30" },
+  { id: "A1", label: "Aula 1", kind: "aula", state: "prenotata", detail: "Piero Conti · proiettore · 16:45–18:30" },
+  { id: "A2", label: "Aula 2", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni" },
+  { id: "A3", label: "Aula 3", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni" },
+];
+
+/* ── CRM: contatti chiave e fatture SDI recenti (mockup coerente) ───── */
+
+export interface CrmContact {
+  id: string;
+  name: string;
+  role: string;
+  entity: EntityId;
+  events: string;
+}
+
+export const CRM_CONTACTS: CrmContact[] = [
+  { id: "C-1", name: "Maria Ricci", role: "Tutor · Fisica applicata", entity: "GENIO_SRL", events: "32 eventi mese" },
+  { id: "C-2", name: "Piero Conti", role: "Studente · Metodo di studio", entity: "GENIO_SRL", events: "2 sessioni settimana" },
+  { id: "C-3", name: "Luca Bianchi", role: "Tutor · Matematica", entity: "GENIO_SRL", events: "18 eventi mese" },
+  { id: "C-4", name: "Elena Ferrari", role: "Cliente LBC · contratto 2026", entity: "LBC_HOLDING", events: "4 eventi mese" },
+];
+
+export interface SdiInvoice {
+  id: string;
+  subject: string;
+  amount: number;
+  issued: string;
+  status: "accettata" | "in-invio" | "da-registrare";
+}
+
+export const SDI_INVOICES: SdiInvoice[] = [
+  { id: "FT-2026-119", subject: "Studio Russo", amount: 860.0, issued: "01/12/2026", status: "in-invio" },
+  { id: "FT-2026-118", subject: "Cliente Meridiana", amount: 2_400.0, issued: "28/11/2026", status: "accettata" },
+  { id: "FT-2026-114", subject: "LBC · dividendi consultanza", amount: 4_180.0, issued: "21/11/2026", status: "accettata" },
+];
+
 /* ── Sidebar (voci per ruolo OWNER, 2 blocchi + sistema) ────────────── */
 
 export interface NavItem {

@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Activity, Command, Search, Sparkles } from "lucide-react";
+import { Activity, Command, Menu, Search, Sparkles } from "lucide-react";
 import { ENTITIES, type EntityId } from "@/lib/jarvis/data";
 import { fmtDate, fmtWeekday, fmtTime } from "@/lib/jarvis/format";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,10 @@ export interface TopBarProps {
   onOpenPalette: () => void;
   onToggleAssistant: () => void;
   assistantOpen: boolean;
+  /** Titolo di contesto della vista corrente (nucleo o sezione attiva). */
+  contextTitle?: string;
+  /** Apre la navigazione a schede su mobile. */
+  onOpenMenu?: () => void;
 }
 function useRomeClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -27,7 +31,7 @@ function useRomeClock() {
   return now;
 }
 
-export function TopBar({ entity, onEntityChange, onOpenPalette, onToggleAssistant, assistantOpen }: TopBarProps) {
+export function TopBar({ entity, onEntityChange, onOpenPalette, onToggleAssistant, assistantOpen, contextTitle, onOpenMenu }: TopBarProps) {
   const now = useRomeClock();
 
   return (
@@ -35,7 +39,7 @@ export function TopBar({ entity, onEntityChange, onOpenPalette, onToggleAssistan
       {/* Contesto pagina */}
       <div className="hidden min-w-0 flex-col leading-tight lg:flex">
         <p className="font-display text-[13.5px] font-semibold tracking-wide text-[#B0CEE2]">
-          Home · Cabina di controllo
+          {contextTitle ?? "Nucleo · Navigazione orbitale"}
         </p>
         <p className="jv-label mt-0.5">
           {now ? `${fmtWeekday(now)} ${fmtDate(now)}` : "—"}
@@ -80,6 +84,16 @@ export function TopBar({ entity, onEntityChange, onOpenPalette, onToggleAssistan
           })}
         </div>
       </nav>
+
+      {/* Menu di navigazione (solo mobile: a schermi grandi c'è la barra laterale) */}
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        aria-label="Apri la navigazione"
+        className="flex items-center rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-2 text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70 md:hidden"
+      >
+        <Menu className="h-4 w-4" aria-hidden />
+      </button>
 
       {/* Ricerca globale Ctrl+K (guida P1: command palette unificata) */}
       <button
