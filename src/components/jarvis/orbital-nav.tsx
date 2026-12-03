@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AnimatePresence,
   motion,
   useMotionTemplate,
   useMotionValue,
@@ -11,10 +12,15 @@ import {
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import {
+  Banknote,
   CalendarClock,
   Film,
+  FolderKanban,
   MonitorDot,
-  Settings,
+  Receipt,
+  Repeat,
+  StickyNote,
+  Undo2,
   Users,
   Video,
   Wallet,
@@ -23,53 +29,98 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { JarvisCore } from "./jarvis-core";
+import { NAV_TREE, NAV_PARENT_OF } from "@/lib/jarvis/data";
 import { fmtDate, fmtWeekday, greeting } from "@/lib/jarvis/format";
 import { cn } from "@/lib/utils";
 
 /*
   ── Navigazione orbitale ("schermata unica esplorabile") ────────────────
-  I cerchi concentrici dell'art direction SONO la navigazione:
-    · anello esterno (ruggine)  → blocco Operativo: riunioni, postazioni, video, crm;
-    · anello medio  (arancio)   → coordinate di controllo: finanza, scadenze, impostazioni;
-    · nucleo centrale (ghiaccio) → Home: posizione attuale, assistente vocale.
-  Esplorazione tridimensionale (mitigazioni dalla ricerca di usabilità):
-    · parallasse leggera col puntatore (±6°, molle smorzate — mai camera libera);
-    · zoom di profondità limitato 0–100% con la rotella (solo sul dato, mai libero);
-    · etichette testuali sempre visibili su ogni settore + barra laterale sincronizzata
-      come elenco testuale di supporto (la ricerca raccomanda l'affiancamento);
-    · transizione di ingresso moderata, rispetto di prefers-reduced-motion.
-  Tutto il movimento passa da Motion (molli, transform e filter accelerati).
+  Lo schermo è 16:9: i cerchi concentrici diventano un ELLISSE allargata
+  che sfrutta tutta la larghezza disponibile.
+    · anello esterno (ruggine)  → le sezioni principali: Soldi, Ufficio e
+      collaboratori, Riunioni, Progetti;
+    · anello interno (arancio)  → le SOTTOCATEGORIE della sezione in
+      evidenza (l'equivalente delle voci indentate nella barra laterale);
+    · nucleo centrale (ghiaccio) → posizione attuale + assistente vocale.
+  Esplorazione tridimensionale invariata: parallasse col puntatore,
+  zoom di profondità con la rotella, transizioni Motion e supporto a
+  prefers-reduced-motion.
 */
 
-/* ── Geometria degli anelli (viewBox 1000×1000, 0° = ore 12, orario) ── */
+/* ── Geometria dell'ellisse (viewBox 1200×760, 0° = ore 12, orario) ── */
 
-const VB = 1000;
-const CC = 500;
+const VBW = 1200;
+const VBH = 760;
+const CX = 600;
+const CY = 380;
+const ASPECT = VBW / VBH;
 
-const OUTER = { r: 430, band: 42, accent: "#A63E1B", hot: "#E95D2C", baseOpacity: 0.5 };
-const MID = { r: 312, band: 36, accent: "#E95D2C", hot: "#E95D2C", baseOpacity: 0.62 };
+const OUTER = { rx: 560, ry: 344, band: 46, accent: "#A63E1B", hot: "#E95D2C", baseOpacity: 0.5 };
+const INNER = { rx: 412, ry: 228, band: 34, accent: "#E95D2C", hot: "#E95D2C", baseOpacity: 0.6 };
 
 /* Profondità dei tre piani lungo l'asse Z (tunnel verso il nucleo) */
 const Z_OUTER = -28;
-const Z_MID = -118;
+const Z_INNER = -118;
 const Z_CORE = -198;
 const TRAVEL = 330;
 
 const rnd = (n: number) => Number(n.toFixed(2));
 
-function polar(r: number, deg: number) {
-  const rad = ((deg - 90) * Math.PI) / 180;
-  return { x: rnd(CC + r * Math.cos(rad)), y: rnd(CC + r * Math.sin(rad)) };
+/* Punto sull'ellisse: 0° in alto, senso orario */
+function ell(rx: number, ry: number, deg: number) {
+  const rad = (deg * Math.PI) / 180;
+  return { x: rnd(CX + rx * Math.sin(rad)), y: rnd(CY - ry * Math.cos(rad)) };
 }
 
-function arcPath(r: number, startDeg: number, endDeg: number) {
-  const norm = ((((endDeg - startDeg) % 360) + 360) % 360);
-  const s = polar(r, startDeg);
-  const e = polar(r, endDeg);
-  return `M ${s.x} ${s.y} A ${r} ${r} 0 ${norm > 180 ? 1 : 0} 1 ${e.x} ${e.y}`;
+/* Arco ellittico campionato (polilinea: stesso risultato visivo, pointer
+   events affidabili e stringhe stabili tra server e client). */
+function ellipseArc(rx: number, ry: number, startDeg: number, endDeg: number, samples = 72) {
+  const span = endDeg - startDeg;
+  if (span >= 359.9) {
+    const a = ell(rx, ry, 90);
+    const b = ell(rx, ry, 270);
+    return `M ${a.x} ${a.y} A ${rx} ${ry} 0 1 1 ${b.x} ${b.y} A ${rx} ${ry} 0 1 1 ${a.x} ${a.y}`;
+  }
+  const parts: string[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const p = ell(rx, ry, startDeg + (span * i) / samples);
+    parts.push(`${i === 0 ? "M" : "L"} ${p.x} ${p.y}`);
+  }
+  return parts.join(" ");
 }
 
-interface OrbitalSector {
+/* Tacche decorative lungo l'ellisse */
+function Ticks({ count, rx, ry, color, opacity }: { count: number; rx: number; ry: number; color: string; opacity: number }) {
+  const r = (n: number) => Number(n.toFixed(2));
+  return (
+    <g opacity={opacity}>
+      {Array.from({ length: count }).map((_, i) => {
+        const deg = (i / count) * 360;
+        const rad = (deg * Math.PI) / 180;
+        const nx = Math.sin(rad);
+        const ny = -Math.cos(rad);
+        const long = i % 6 === 0;
+        const len = long ? 9 : 5;
+        return (
+          <line
+            key={i}
+            x1={r(CX + rx * nx)}
+            y1={r(CY + ry * ny)}
+            x2={r(CX + (rx + len) * nx)}
+            y2={r(CY + (ry + len) * ny)}
+            stroke={color}
+            strokeWidth={long ? 1.6 : 0.8}
+            strokeLinecap="round"
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+/* ── Modello di navigazione (sezioni ▸ sottocategorie) ──────────────── */
+
+interface NavSector {
   id: string;
   label: string;
   icon: LucideIcon;
@@ -81,50 +132,54 @@ interface OrbitalSector {
   end: number;
 }
 
-const OUTER_SECTORS: OrbitalSector[] = [
-  { id: "riunioni", label: "Riunioni e Zoom", icon: Video, mid: 0, start: 316, end: 44, desc: "Agenda di oggi e pipeline registrazioni" },
-  { id: "postazioni", label: "Postazioni", icon: MonitorDot, mid: 90, start: 46, end: 134, desc: "Aule e postazioni in tempo reale" },
-  { id: "video", label: "Archivio Video", icon: Film, mid: 180, start: 136, end: 224, badge: "14", badgeTone: "neutro", desc: "2.531 video sul NAS · trascrizioni AI" },
-  { id: "crm", label: "CRM", icon: Users, mid: 270, start: 226, end: 314, desc: "Contatti, eventi e fatturazione SDI" },
+/* Sezioni principali: distribuite sui 4 quadranti dell'ellisse esterna */
+const MAIN_SECTORS: NavSector[] = [
+  { id: "riunioni", label: "Riunioni", icon: Video, mid: 0, start: -44, end: 44, desc: "Riunioni future, note e archivio video" },
+  { id: "soldi", label: "Soldi", icon: Wallet, mid: 90, start: 46, end: 134, desc: "Liquidità, fisco, costi fissi e rimborsi" },
+  { id: "ufficio", label: "Ufficio e collaboratori", icon: Users, mid: 180, start: 136, end: 224, desc: "Collaboratori, postazioni, contatti e agenda" },
+  { id: "progetti", label: "Progetti", icon: FolderKanban, mid: 270, start: 226, end: 314, desc: "Progetti attivi dello studio" },
 ];
 
-const MID_SECTORS: OrbitalSector[] = [
-  { id: "finanza", label: "Finanza", icon: Wallet, mid: 30, start: -28, end: 88, desc: "Saldo, uscite certe e margine libero" },
-  { id: "scadenze", label: "Scadenze", icon: CalendarClock, mid: 150, start: 92, end: 208, badge: "6", badgeTone: "attenzione", desc: "Cosa, perché e cosa fare" },
-  { id: "impostazioni", label: "Impostazioni", icon: Settings, mid: 270, start: 212, end: 328, desc: "Assistente, notifiche e sicurezza" },
-];
+/* Icone delle sottocategorie (id → icona) */
+const SUB_ICONS: Record<string, LucideIcon> = {
+  liquidita: Banknote,
+  fisco: Receipt,
+  "costi-fissi": Repeat,
+  rimborsi: Undo2,
+  "riunioni-future": CalendarClock,
+  "riunioni-note": StickyNote,
+  "archivio-video": Film,
+  "monitor-braggio": MonitorDot,
+};
 
-/* Percorsi precalcolati a livello di modulo: stringhe identiche tra
-   server e client (evita mismatch di hydration sul floating point). */
-const OUTER_PATHS = OUTER_SECTORS.map((s) => arcPath(OUTER.r, s.start, s.end));
-const MID_PATHS = MID_SECTORS.map((s) => arcPath(MID.r, s.start, s.end));
-
-/* Tacche decorative su un anello (come il core, centro 500×500) */
-function Ticks({ count, radius, color, opacity }: { count: number; radius: number; color: string; opacity: number }) {
-  const r = (n: number) => Number(n.toFixed(2));
-  return (
-    <g opacity={opacity}>
-      {Array.from({ length: count }).map((_, i) => {
-        const a = (i / count) * Math.PI * 2;
-        const long = i % 6 === 0;
-        const r1 = radius;
-        const r2 = radius + (long ? 9 : 5);
-        return (
-          <line
-            key={i}
-            x1={r(CC + Math.cos(a) * r1)}
-            y1={r(CC + Math.sin(a) * r1)}
-            x2={r(CC + Math.cos(a) * r2)}
-            y2={r(CC + Math.sin(a) * r2)}
-            stroke={color}
-            strokeWidth={long ? 1.6 : 0.8}
-            strokeLinecap="round"
-          />
-        );
-      })}
-    </g>
-  );
+/* Sottocategorie di una sezione: settori equispaziati sull'anello interno.
+   Percorsi calcolati a livello di modulo (stringhe stabili per hydration). */
+function subSectors(mainId: string): NavSector[] {
+  const section = NAV_TREE.find((s) => s.id === mainId);
+  if (!section || section.subs.length === 0) return [];
+  const n = section.subs.length;
+  const window = 360 / n;
+  return section.subs.map((sub, i) => ({
+    id: sub.id,
+    label: sub.label,
+    icon: SUB_ICONS[sub.id] ?? FolderKanban,
+    desc: "",
+    badge: sub.badge,
+    badgeTone: sub.badgeTone === "attenzione" ? "attenzione" : sub.badge ? "neutro" : undefined,
+    mid: (i + 0.5) * window,
+    start: i * window + 1.5,
+    end: (i + 1) * window - 1.5,
+  }));
 }
+
+const MAIN_PATHS = MAIN_SECTORS.map((s) => ellipseArc(OUTER.rx, OUTER.ry, s.start, s.end));
+const MAIN_CHIPS = MAIN_SECTORS.map((s) => ell(OUTER.rx, OUTER.ry, s.mid));
+const SUB_PATHS: Record<string, string[]> = Object.fromEntries(
+  NAV_TREE.map((s) => [s.id, subSectors(s.id).map((sub) => ellipseArc(INNER.rx, INNER.ry, sub.start, sub.end))]),
+);
+const SUB_CHIPS: Record<string, Array<{ x: number; y: number }>> = Object.fromEntries(
+  NAV_TREE.map((s) => [s.id, subSectors(s.id).map((sub) => ell(INNER.rx, INNER.ry, sub.mid))]),
+);
 
 /* ── Etichetta-settore accessibile (button HTML in coordinate polari) ─ */
 
@@ -135,32 +190,36 @@ function SectorChip({
   hovered,
   onHover,
   onNavigate,
+  tone,
 }: {
-  sector: OrbitalSector;
+  sector: NavSector;
   pos: { x: number; y: number };
   active: boolean;
   hovered: boolean;
   onHover: (id: string | null) => void;
   onNavigate: (id: string) => void;
+  tone: "main" | "sub";
 }) {
   const Icon = sector.icon;
   return (
     <div
       className="pointer-events-auto absolute z-10"
-      style={{ left: `${pos.x / 10}%`, top: `${pos.y / 10}%`, transform: "translate(-50%, -50%)" }}
+      style={{ left: `${(pos.x / VBW) * 100}%`, top: `${(pos.y / VBH) * 100}%`, transform: "translate(-50%, -50%)" }}
     >
       <motion.button
         type="button"
         onClick={() => onNavigate(sector.id)}
         onMouseEnter={() => onHover(sector.id)}
-        onMouseLeave={() => onHover(null)}
         onFocus={() => onHover(sector.id)}
-        onBlur={() => onHover(null)}
+        /* La svuotatura dell'hover è gestita a livello di scena
+           (onPointerLeave dell'ellisse): il chip non "perde" l'hover
+           durante la parallasse, evitando lampeggi dell'anello interno. */
         aria-label={`${sector.label}. ${sector.desc}.`}
         aria-current={active ? "true" : undefined}
         className={cn(
           "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#B0CEE2] sm:px-3 sm:py-1.5 sm:text-[11.5px]",
           "shadow-[0_2px_10px_rgba(10,16,22,0.55)]",
+          tone === "main" && "font-semibold tracking-wide",
           active
             ? "border-[#E95D2C]/90 bg-[#1A2730] text-[#E95D2C]"
             : hovered
@@ -193,7 +252,9 @@ function SectorChip({
 
 interface LayerSpec {
   key: string;
-  sectors: OrbitalSector[];
+  rx: number;
+  ry: number;
+  sectors: NavSector[];
   paths: string[];
   chips: Array<{ x: number; y: number }>;
   geom: typeof OUTER;
@@ -201,6 +262,7 @@ interface LayerSpec {
   opacity: MotionValue<number>;
   filter?: MotionValue<string>;
   entranceDelay: number;
+  tone: "main" | "sub";
 }
 
 function RingLayer({
@@ -218,7 +280,7 @@ function RingLayer({
   onNavigate: (id: string) => void;
   reduce: boolean;
 }) {
-  const { geom } = spec;
+  const { geom, rx, ry } = spec;
   const spin = (duration: number) =>
     reduce ? {} : { duration, repeat: Infinity, ease: "linear" as const };
 
@@ -229,20 +291,21 @@ function RingLayer({
     >
       <motion.div
         className="pointer-events-none absolute inset-0"
-        initial={reduce ? false : { scale: 0.9 }}
-        animate={{ scale: 1 }}
+        initial={reduce ? false : { scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: spec.entranceDelay, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       >
-        <svg viewBox={`0 0 ${VB} ${VB}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        <svg viewBox={`0 0 ${VBW} ${VBH}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
           {/* traccia di fondo dell'anello */}
-          <circle cx={CC} cy={CC} r={geom.r} fill="none" stroke="#45586C" strokeOpacity="0.1" strokeWidth={geom.band} />
+          <ellipse cx={CX} cy={CY} rx={rx} ry={ry} fill="none" stroke="#45586C" strokeOpacity="0.1" strokeWidth={geom.band} />
 
           {/* decorazione: anello tratteggiato in controlrotazione */}
-          <motion.g style={{ originX: `${CC}px`, originY: `${CC}px` }} animate={{ rotate: -360 }} transition={spin(88)}>
-            <circle
-              cx={CC}
-              cy={CC}
-              r={geom.r + geom.band / 2 + 14}
+          <motion.g style={{ originX: `${CX}px`, originY: `${CY}px` }} animate={{ rotate: -360 }} transition={spin(88)}>
+            <ellipse
+              cx={CX}
+              cy={CY}
+              rx={rx + geom.band / 2 + 14}
+              ry={ry + geom.band / 2 + 14}
               fill="none"
               stroke={geom.accent}
               strokeOpacity="0.22"
@@ -250,8 +313,8 @@ function RingLayer({
               strokeDasharray="4 10"
             />
           </motion.g>
-          <motion.g style={{ originX: `${CC}px`, originY: `${CC}px` }} animate={{ rotate: 360 }} transition={spin(120)}>
-            <Ticks count={72} radius={geom.r - geom.band / 2 - 8} color="#B0CEE2" opacity={0.2} />
+          <motion.g style={{ originX: `${CX}px`, originY: `${CY}px` }} animate={{ rotate: 360 }} transition={spin(120)}>
+            <Ticks count={72} rx={rx - geom.band / 2 - 8} ry={ry - geom.band / 2 - 8} color="#B0CEE2" opacity={0.2} />
           </motion.g>
 
           {/* settori navigabili */}
@@ -270,7 +333,6 @@ function RingLayer({
                 className="jv-arc"
                 onClick={() => onNavigate(s.id)}
                 onMouseEnter={() => onHover(s.id)}
-                onMouseLeave={() => onHover(null)}
                 style={{
                   strokeOpacity: isActive ? 0.95 : isHot ? 0.8 : geom.baseOpacity,
                   filter: isHot ? `drop-shadow(0 0 14px ${geom.hot}66)` : undefined,
@@ -291,6 +353,7 @@ function RingLayer({
             hovered={hovered === s.id}
             onHover={onHover}
             onNavigate={onNavigate}
+            tone={spec.tone}
           />
         ))}
       </motion.div>
@@ -314,7 +377,26 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
   const [hovered, setHovered] = useState<string | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
 
-  /* misure della scena: quadrato che riempie l'area centrale sfondando i bordi */
+  /* Hover smorzato: l'anello interno si chiude solo quando il puntatore
+     ESCE dalla scena (400 ms di grazia), non quando lascia un chip:
+     la parallasse 3D sposta leggermente i chip e causerebbe lampeggi. */
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleHover = (id: string | null) => {
+    if (hoverTimer.current) {
+      clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+    if (id !== null) {
+      setHovered(id);
+      return;
+    }
+    hoverTimer.current = setTimeout(() => setHovered(null), 400);
+  };
+  useEffect(() => () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+  }, []);
+
+  /* misure della scena: rettangolo 16:9-ish che riempie l'area centrale */
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -325,24 +407,30 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const minDim = box.w && box.h ? Math.min(box.w, box.h) : 0;
-  /* Su schermi stretti la scena resta interamente visibile (chip raggiungibili),
-     su desktop sfonda oltre i bordi come nell'art direction. */
-  const sceneSize = minDim
-    ? minDim < 640
-      ? Math.max(356, minDim * 0.88)
-      : Math.max(470, minDim * 1.14)
+
+  /* L'ellisse riempie la larghezza e sfonda leggermente ai bordi; su
+     schermi stretti resta interamente visibile (chip raggiungibili). */
+  const sceneW = box.w && box.h
+    ? box.w < 700
+      ? Math.max(340, box.w * 0.96)
+      : Math.min(box.w * 1.06, box.h * 0.96 * ASPECT)
     : 0;
-  /* Su schermi stretti i chip dei due anelli si sfalsano di ±6° per non
-     sovrapporsi dove le ore dei settori coincidono (es. ore 9: CRM/Impostazioni). */
-  const compactChips = minDim > 0 && minDim < 640;
-  const outerChips = OUTER_SECTORS.map((s) => polar(OUTER.r, s.mid + (compactChips ? 6 : 0)));
-  const midChips = MID_SECTORS.map((s) => polar(MID.r, s.mid - (compactChips ? 6 : 0)));
+  const sceneH = sceneW / ASPECT;
+
+  /* Anello interno: sottocategorie della sezione in evidenza
+     (hover su un settore/chip, oppure sezione/sottocategoria attiva).
+     L'id dell'hover viene sempre normalizzato alla sezione madre:
+     passare su un chip di sottocategoria non smonta l'anello. */
+  const focusId = hovered ?? (active !== "home" ? (NAV_PARENT_OF[active] ?? active) : null);
+  const focusedMain = focusId ? (NAV_PARENT_OF[focusId] ?? focusId) : null;
+  const subSectorsShown = focusedMain ? subSectors(focusedMain) : [];
+  const subPathsShown = focusedMain ? (SUB_PATHS[focusedMain] ?? []) : [];
+  const subChipsShown = focusedMain ? (SUB_CHIPS[focusedMain] ?? []) : [];
 
   /* parallasse leggera col puntatore (solo mouse; mai con reduced motion) */
   const px = useMotionValue(0);
   const py = useMotionValue(0);
-  const rotX = useSpring(useTransform(py, [-0.5, 0.5], [18, 7]), { stiffness: 55, damping: 16 });
+  const rotX = useSpring(useTransform(py, [-0.5, 0.5], [16, 6]), { stiffness: 55, damping: 16 });
   const rotY = useSpring(useTransform(px, [-0.5, 0.5], [-8, 8]), { stiffness: 55, damping: 16 });
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -379,10 +467,10 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
 
   /* trasformazioni dei tre piani (la corsa rende il tuffo verso il nucleo) */
   const outerZ = useTransform(depthSpring, (d) => Z_OUTER + d * TRAVEL);
-  const midZ = useTransform(depthSpring, (d) => Z_MID + d * TRAVEL);
+  const innerZ = useTransform(depthSpring, (d) => Z_INNER + d * TRAVEL);
   const coreZ = useTransform(depthSpring, (d) => Z_CORE + d * TRAVEL);
   const outerOp = useTransform(depthSpring, [0, 0.75, 1], [1, 0.4, 0.08]);
-  const midOp = useTransform(depthSpring, [0, 1], [1, 0.45]);
+  const innerOp = useTransform(depthSpring, [0, 1], [1, 0.45]);
   const coreOp = useTransform(depthSpring, [0, 1], [1, 0.72]);
   const outerBlurAmt = useTransform(depthSpring, [0, 1], [0, 5]);
   const outerBlur = useMotionTemplate`blur(${outerBlurAmt}px)`;
@@ -395,10 +483,13 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
     <div
       ref={wrapRef}
       role="group"
-      aria-label="Navigazione orbitale JARVIS: cerchi concentrici tridimensionali. Tab per passare ai settori, rotella per la profondità, click per entrare."
+      aria-label="Navigazione orbitale JARVIS: ellisse tridimensionale. Sezioni sull'anello esterno, sottocategorie su quello interno. Tab per passare ai settori, rotella per la profondità, click per entrare."
       className="absolute inset-0 overflow-hidden"
       onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
+      onPointerLeave={() => {
+        onPointerLeave();
+        handleHover(null);
+      }}
     >
       {/* fondale: reticolo + vignettatura */}
       <div className="jv-grid-bg pointer-events-none absolute inset-0" aria-hidden />
@@ -416,7 +507,7 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
         >
           <motion.div
             className="relative"
-            style={{ width: sceneSize || 1, height: sceneSize || 1, transformStyle: "preserve-3d" }}
+            style={{ width: sceneW || 1, height: sceneH || 1, transformStyle: "preserve-3d" }}
             animate={
               dimmed
                 ? { scale: 1.17, opacity: 0.12, filter: "blur(10px)" }
@@ -427,38 +518,59 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
             <RingLayer
               spec={{
                 key: "outer",
-                sectors: OUTER_SECTORS,
-                paths: OUTER_PATHS,
-                chips: outerChips,
+                rx: OUTER.rx,
+                ry: OUTER.ry,
+                sectors: MAIN_SECTORS,
+                paths: MAIN_PATHS,
+                chips: MAIN_CHIPS,
                 geom: OUTER,
                 z: outerZ,
                 opacity: outerOp,
                 filter: outerBlur,
                 entranceDelay: 0.05,
+                tone: "main",
               }}
               active={active}
               hovered={hovered}
-              onHover={setHovered}
+              onHover={handleHover}
               onNavigate={onNavigate}
               reduce={!!reduce}
             />
-            <RingLayer
-              spec={{
-                key: "mid",
-                sectors: MID_SECTORS,
-                paths: MID_PATHS,
-                chips: midChips,
-                geom: MID,
-                z: midZ,
-                opacity: midOp,
-                entranceDelay: 0.16,
-              }}
-              active={active}
-              hovered={hovered}
-              onHover={setHovered}
-              onNavigate={onNavigate}
-              reduce={!!reduce}
-            />
+
+            {/* anello interno: sottocategorie della sezione in evidenza */}
+            <AnimatePresence mode="wait">
+              {subSectorsShown.length > 0 && (
+                <motion.div
+                  key={focusedMain ?? "none"}
+                  className="absolute inset-0"
+                  initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <RingLayer
+                    spec={{
+                      key: `inner-${focusedMain}`,
+                      rx: INNER.rx,
+                      ry: INNER.ry,
+                      sectors: subSectorsShown,
+                      paths: subPathsShown,
+                      chips: subChipsShown,
+                      geom: INNER,
+                      z: innerZ,
+                      opacity: innerOp,
+                      entranceDelay: 0.12,
+                      tone: "sub",
+                    }}
+                    active={active}
+                    hovered={hovered}
+                    onHover={handleHover}
+                    onNavigate={onNavigate}
+                    reduce={!!reduce}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* nucleo: posizione attuale + assistente vocale */}
             <motion.div
@@ -501,7 +613,7 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
         </p>
         <p className="jv-label mt-1 hidden sm:block">
           {today ? `${fmtWeekday(today)} ${fmtDate(today)} · ` : ""}
-          Vista Titolare · 4 perimetri · 6 avvisi attivi
+          Vista Titolare · passa sul settore per le sottocategorie
         </p>
       </motion.div>
 

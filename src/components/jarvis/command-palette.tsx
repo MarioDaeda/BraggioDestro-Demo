@@ -20,11 +20,10 @@ const GROUP_ORDER = [
 
 /* Le voci di navigazione pilotano la scena orbitale (tuffo nel settore). */
 const NAV_TARGETS: Record<string, string> = {
-  "Vai a Finanza": "finanza",
-  "Vai a Riunioni e Zoom": "riunioni",
-  "Vai a Postazioni": "postazioni",
-  "Vai ad Archivio Video": "video",
-  "Vai al CRM": "crm",
+  "Vai a Soldi": "soldi",
+  "Vai a Ufficio e collaboratori": "ufficio",
+  "Vai a Riunioni": "riunioni",
+  "Vai a Progetti": "progetti",
 };
 
 export function CommandPalette({

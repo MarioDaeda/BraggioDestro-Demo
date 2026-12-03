@@ -4,16 +4,21 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import {
   ArrowLeft,
+  Banknote,
   CalendarClock,
   ChevronRight,
   Film,
+  FolderKanban,
   Landmark,
   MonitorDot,
   MoveRight,
   Plus,
   Receipt,
+  Repeat,
   Settings,
+  StickyNote,
   TriangleAlert,
+  Undo2,
   Users,
   Video,
   type LucideIcon,
@@ -25,6 +30,7 @@ import { FinanceWidget } from "./finance-widget";
 import { DeadlinesWidget } from "./deadlines-widget";
 import { VideoWidget } from "./video-widget";
 import {
+  NAV_TREE,
   CRM_CONTACTS,
   MEETINGS_TODAY,
   OPERATIONS,
@@ -44,50 +50,84 @@ import { cn } from "@/lib/utils";
   (icona + etichetta, mai solo colore), dati fittizi coerenti con l'SRS.
 */
 
-/* ── Metadati delle sezioni (breadcrumb, icone, descrizioni) ─────────── */
+/* ── Metadati delle sezioni (breadcrumb, icone, descrizioni) ─── */
 
 export const SECTION_META: Record<string, { label: string; group: string; icon: LucideIcon; desc: string }> = {
-  finanza: {
-    label: "Finanza",
-    group: "Panoramica",
+  /* Sezioni principali (anello esterno dell'ellisse) */
+  soldi: {
+    label: "Soldi",
+    group: "Nucleo",
     icon: Landmark,
-    desc: "Doppia cornice: saldo conto, uscite certe a 30 giorni e margine libero reale.",
+    desc: "Quattro coordinate: liquidità, fisco, costi fissi e rimborsi.",
   },
-  scadenze: {
-    label: "Scadenze",
-    group: "Panoramica",
-    icon: CalendarClock,
-    desc: "Ogni scadenza risponde a cosa è, perché conta e cosa fare adesso.",
-  },
-  impostazioni: {
-    label: "Impostazioni",
-    group: "Sistema",
-    icon: Settings,
-    desc: "Assistente vocale, notifiche, sicurezza e stato dell'infrastruttura cliente.",
+  ufficio: {
+    label: "Ufficio e collaboratori",
+    group: "Nucleo",
+    icon: Users,
+    desc: "Postazioni, collaboratori e contatti dello studio in un'unica vista.",
   },
   riunioni: {
-    label: "Riunioni e Zoom",
-    group: "Operativo",
+    label: "Riunioni",
+    group: "Nucleo",
     icon: Video,
+    desc: "Riunioni future, note di sala e archivio video con trascrizioni AI.",
+  },
+  progetti: {
+    label: "Progetti",
+    group: "Nucleo",
+    icon: FolderKanban,
+    desc: "I progetti attivi dello studio e il loro stato di avanzamento.",
+  },
+  /* Sottocategorie — Soldi */
+  liquidita: {
+    label: "Liquidità",
+    group: "Soldi",
+    icon: Banknote,
+    desc: "Doppia cornice: saldo conto, uscite certe a 30 giorni e margine libero reale.",
+  },
+  fisco: {
+    label: "Fisco",
+    group: "Soldi",
+    icon: Receipt,
+    desc: "Adempimenti e versamenti: cosa, quando e in che stato si trova.",
+  },
+  "costi-fissi": {
+    label: "Costi fissi",
+    group: "Soldi",
+    icon: Repeat,
+    desc: "Gli impegni mensili ricorrenti dello studio, riga per riga.",
+  },
+  rimborsi: {
+    label: "Rimborsi",
+    group: "Soldi",
+    icon: Undo2,
+    desc: "Note spese dei collaboratori: presentate, approvate, rimborsate.",
+  },
+  /* Sottocategorie — Riunioni */
+  "riunioni-future": {
+    label: "Riunioni future",
+    group: "Riunioni",
+    icon: CalendarClock,
     desc: "Agenda del giorno con stati espliciti e conflitti evidenziati.",
   },
-  postazioni: {
-    label: "Postazioni",
-    group: "Operativo",
-    icon: MonitorDot,
-    desc: "Occupazione in tempo reale di postazioni e aule dello studio.",
+  "riunioni-note": {
+    label: "Note sulle riunioni",
+    group: "Riunioni",
+    icon: StickyNote,
+    desc: "Decisioni e azioni estratte dalle trascrizioni AI delle riunioni.",
   },
-  video: {
-    label: "Archivio Video",
-    group: "Operativo",
+  "archivio-video": {
+    label: "Archivio video",
+    group: "Riunioni",
     icon: Film,
     desc: "Pipeline Faster-Whisper sul NAS: trascrizione, catalogazione AI, pubblicazione.",
   },
-  crm: {
-    label: "CRM",
-    group: "Operativo",
-    icon: Users,
-    desc: "Contatti chiave, eventi e fatture SDI recenti in un'unica vista.",
+  /* Sottocategorie — Progetti */
+  "monitor-braggio": {
+    label: "Monitor Braggio 2.0",
+    group: "Progetti",
+    icon: MonitorDot,
+    desc: "Progetto riservato: contenuti in arrivo negli sprint successivi.",
   },
 };
 
@@ -110,8 +150,12 @@ export function SectionHeader({ id, onClose }: { id: string; onClose: () => void
       <div className="min-w-0 flex-1 leading-tight">
         <p className="jv-label flex items-center gap-1">
           Nucleo
-          <ChevronRight className="h-3 w-3" aria-hidden />
-          {meta.group}
+          {meta.group !== "Nucleo" && (
+            <>
+              <ChevronRight className="h-3 w-3" aria-hidden />
+              {meta.group}
+            </>
+          )}
         </p>
         <h1 className="font-display mt-0.5 text-[16px] font-bold text-[#B0CEE2]">{meta.label}</h1>
       </div>
@@ -135,33 +179,123 @@ export function SectionHeader({ id, onClose }: { id: string; onClose: () => void
 
 /* ── Router dei contenuti per sezione ───────────────────────────────── */
 
-export function SectionContent({ id, entity }: { id: string; entity: EntityId }) {
+export function SectionContent({
+  id,
+  entity,
+  onNavigate,
+}: {
+  id: string;
+  entity: EntityId;
+  onNavigate?: (id: string) => void;
+}) {
   let content: React.ReactNode = null;
   switch (id) {
-    case "finanza":
+    /* Sezioni principali: panoramica con le sottocategorie (voci indentate) */
+    case "soldi":
+    case "riunioni":
+    case "progetti":
+      content = <SectionOverview id={id} onNavigate={onNavigate} />;
+      break;
+    case "ufficio":
+      content = <UfficioPanel />;
+      break;
+    /* Soldi */
+    case "liquidita":
       content = <FinanceWidget entity={entity} />;
       break;
-    case "scadenze":
-      content = <DeadlinesWidget />;
+    case "fisco":
+      content = <FiscoPanel />;
       break;
-    case "video":
-      content = <VideoWidget />;
+    case "costi-fissi":
+      content = <FixedCostsPanel />;
       break;
-    case "riunioni":
+    case "rimborsi":
+      content = <ReimbursementsPanel />;
+      break;
+    /* Riunioni */
+    case "riunioni-future":
       content = <MeetingsPanel />;
       break;
-    case "postazioni":
-      content = <StationsPanel />;
+    case "riunioni-note":
+      content = <MeetingNotesPanel />;
       break;
-    case "crm":
-      content = <CrmPanel />;
+    case "archivio-video":
+      content = <VideoWidget />;
       break;
-    case "impostazioni":
-      content = <SettingsPanel />;
+    /* Progetti */
+    case "monitor-braggio":
+      content = <MonitorBraggioPanel />;
       break;
   }
   /* Ogni pannello occupa l'intera larghezza della griglia della scheda HUD. */
   return <div className="col-span-12">{content}</div>;
+}
+
+/* ── Panoramica di una sezione: card delle sottocategorie (indentate) ── */
+
+const SUB_DESCS: Record<string, string> = {
+  liquidita: "Saldo, uscite certe a 30 giorni e margine libero",
+  fisco: "F24, ritenute e adempimenti del mese",
+  "costi-fissi": "Impegni mensili ricorrenti dello studio",
+  rimborsi: "Note spese presentate e rimborsate",
+  "riunioni-future": "Agenda del giorno e conflitti",
+  "riunioni-note": "Decisioni e azioni dalle trascrizioni",
+  "archivio-video": "2.531 video · trascrizioni AI",
+  "monitor-braggio": "In allestimento · sprint successivi",
+};
+
+const OVERVIEW_ICONS: Record<string, LucideIcon> = {
+  liquidita: Banknote,
+  fisco: Receipt,
+  "costi-fissi": Repeat,
+  rimborsi: Undo2,
+  "riunioni-future": CalendarClock,
+  "riunioni-note": StickyNote,
+  "archivio-video": Film,
+  "monitor-braggio": MonitorDot,
+};
+
+function SectionOverview({ id, onNavigate }: { id: string; onNavigate?: (id: string) => void }) {
+  const section = NAV_TREE.find((s) => s.id === id);
+  if (!section) return null;
+  return (
+    <section aria-label={`${section.label}: sottocategorie`} className="jv-panel jv-corners p-5">
+      <h2 className="mb-4 flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
+        Sottocategorie
+        <span className="jv-label !tracking-normal">· seleziona per entrare</span>
+      </h2>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {section.subs.map((sub, i) => {
+          const Icon = OVERVIEW_ICONS[sub.id] ?? FolderKanban;
+          return (
+            <motion.li
+              key={sub.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + i * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <button
+                type="button"
+                onClick={() => onNavigate?.(sub.id)}
+                className="group flex h-full w-full flex-col items-start gap-1.5 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-4 text-left outline-none transition-colors duration-200 hover:border-[#B0CEE2]/45 focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--jv-border-strong)] bg-[var(--jv-orange-soft)]">
+                  <Icon className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+                </span>
+                <span className="mt-1 text-[13.5px] font-semibold text-[#B0CEE2]">{sub.label}</span>
+                <span className="jv-label">{SUB_DESCS[sub.id]}</span>
+                {sub.badge && (
+                  <span className={cn("jv-num mt-auto rounded-full px-2 py-0.5 text-[10.5px]", sub.badgeTone === "attenzione" ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]" : "bg-[color-mix(in_oklab,var(--jv-steel)_35%,transparent)] text-[var(--jv-text-dim)]")}>
+                    {sub.badge}
+                  </span>
+                )}
+              </button>
+            </motion.li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 /* I widget Finanza / Scadenze / Video sono riusati dalla home (import in testa). */
@@ -677,6 +811,277 @@ export function SettingsPanel() {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+/* ── Ufficio e collaboratori: postazioni + CRM affiancati ───────────── */
+
+function UfficioPanel() {
+  return (
+    <div className="flex flex-col gap-4">
+      <StationsPanel />
+      <CrmPanel />
+    </div>
+  );
+}
+
+/* ── Soldi · Fisco: adempimenti e versamenti ────────────────────────── */
+
+const FISCO_ROWS = [
+  { name: "F24 · IVA 4° trimestre", due: "16/12/2026", amount: 4180.0, state: "da-pagare" },
+  { name: "Ritenute dipendenti · novembre", due: "16/12/2026", amount: 1120.0, state: "da-pagare" },
+  { name: "INPS contributi · novembre", due: "20/12/2026", amount: 890.0, state: "da-pagare" },
+  { name: "Acconto IRPEF 2026", due: "30/05/2026", amount: 2760.0, state: "pagato" },
+  { name: "Nota spese Genio · novembre", due: "05/12/2026", amount: 0, state: "inviata" },
+] as const;
+
+const FISCO_STATE = {
+  "da-pagare": { label: "Da pagare", cls: "bg-[var(--jv-orange-soft)] text-[#E95D2C]" },
+  pagato: { label: "Pagato", cls: "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[var(--jv-text-dim)]" },
+  inviata: { label: "Inviata", cls: "bg-[rgba(176,206,226,0.12)] text-[#B0CEE2]" },
+} as const;
+
+function FiscoPanel() {
+  const daPagare = FISCO_ROWS.filter((r) => r.state === "da-pagare").reduce((s, r) => s + r.amount, 0);
+  return (
+    <section aria-label="Fisco: adempimenti e versamenti" className="jv-panel jv-corners flex flex-col p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
+          <Receipt className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+          Adempimenti del periodo
+        </h2>
+        <span className="jv-label rounded-full border border-[#E95D2C]/50 bg-[var(--jv-orange-soft)] px-2.5 py-1 !text-[#E95D2C]">
+          Da pagare: <span className="jv-num font-semibold">{fmtEUR(daPagare)}</span>
+        </span>
+      </div>
+      <ul className="grid grid-cols-1 gap-2">
+        {FISCO_ROWS.map((r, i) => {
+          const st = FISCO_STATE[r.state];
+          return (
+            <motion.li
+              key={r.name}
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.12 + i * 0.07, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5 transition-colors hover:border-[var(--jv-border-strong)]"
+            >
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[12.5px] font-medium text-[#B0CEE2]">{r.name}</span>
+                <span className="jv-label mt-0.5 block">scadenza {r.due}</span>
+              </span>
+              <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">
+                {r.amount > 0 ? fmtEUR(r.amount) : "—"}
+              </span>
+              <span className={cn("jv-label shrink-0 rounded-full px-2 py-1", st.cls)}>{st.label}</span>
+            </motion.li>
+          );
+        })}
+      </ul>
+      <p className="jv-label mt-3 leading-relaxed">
+        Promemoria H−24 via Telegram prima di ogni scadenza · gli importi citano sempre la fonte (SRS RF-5.6.3).
+      </p>
+    </section>
+  );
+}
+
+/* ── Soldi · Costi fissi: impegni mensili ricorrenti ────────────────── */
+
+const FIXED_COSTS = [
+  { name: "Collaboratori tutor", amount: 6800, note: "6 collaboratori · contratti mensili" },
+  { name: "Affitto aule e sede", amount: 1200, note: "contratto fino a 12/2027" },
+  { name: "Canoni software", amount: 340, note: "Genio, Zoom, Adobe CC, dominio" },
+  { name: "Utenze e connettività", amount: 210, note: "fibra simmetrica 1 Gbps" },
+] as const;
+
+function FixedCostsPanel() {
+  const total = FIXED_COSTS.reduce((s, r) => s + r.amount, 0);
+  const max = Math.max(...FIXED_COSTS.map((r) => r.amount));
+  return (
+    <section aria-label="Costi fissi mensili" className="jv-panel jv-corners flex flex-col p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
+          <Repeat className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+          Impegni mensili
+        </h2>
+        <span className="jv-label rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1">
+          Totale mese: <span className="jv-num font-semibold text-[#B0CEE2]">{fmtEUR(total)}</span>
+        </span>
+      </div>
+      <ul className="grid grid-cols-1 gap-2">
+        {FIXED_COSTS.map((r, i) => (
+          <motion.li
+            key={r.name}
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.12 + i * 0.07, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5"
+          >
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[12.5px] font-medium text-[#B0CEE2]">{r.name}</span>
+                <span className="jv-label mt-0.5 block">{r.note}</span>
+              </span>
+              <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">{fmtEUR(r.amount)}</span>
+            </div>
+            {/* barra proporzionale: la lunghezza è il dato */}
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--jv-steel)_25%,transparent)]">
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: "#E95D2C" }}
+                initial={{ width: 0 }}
+                animate={{ width: `${(r.amount / max) * 100}%` }}
+                transition={{ delay: 0.25 + i * 0.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+          </motion.li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ── Soldi · Rimborsi: note spese dei collaboratori ─────────────────── */
+
+const REIMBURSEMENTS = [
+  { who: "Luca Bianchi", what: "Trasferta corso · Bergamo", amount: 86.4, date: "28/11/2026", state: "rimborsato" },
+  { who: "Maria Ricci", what: "Carburante · novembre", amount: 124.0, date: "01/12/2026", state: "in-attesa" },
+  { who: "Maria Ricci", what: "Materiale didattico", amount: 58.9, date: "02/12/2026", state: "in-attesa" },
+  { who: "Piero Conti", what: "Cena team QBR", amount: 74.5, date: "25/11/2026", state: "rimborsato" },
+] as const;
+
+const REIMB_STATE = {
+  rimborsato: { label: "Rimborsato", cls: "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[var(--jv-text-dim)]" },
+  "in-attesa": { label: "In attesa", cls: "bg-[rgba(176,206,226,0.12)] text-[#B0CEE2]" },
+} as const;
+
+function ReimbursementsPanel() {
+  const inAttesa = REIMBURSEMENTS.filter((r) => r.state === "in-attesa").reduce((s, r) => s + r.amount, 0);
+  return (
+    <section aria-label="Rimborsi: note spese" className="jv-panel jv-corners flex flex-col p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
+          <Undo2 className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+          Note spese
+        </h2>
+        <span className="jv-label rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1">
+          In attesa: <span className="jv-num font-semibold text-[#B0CEE2]">{fmtEUR(inAttesa)}</span>
+        </span>
+      </div>
+      <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        {REIMBURSEMENTS.map((r, i) => {
+          const st = REIMB_STATE[r.state];
+          return (
+            <motion.li
+              key={`${r.who}-${r.what}`}
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.12 + i * 0.07, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5 transition-colors hover:border-[var(--jv-border-strong)]"
+            >
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[12.5px] font-medium text-[#B0CEE2]">{r.what}</span>
+                <span className="jv-label mt-0.5 block">
+                  {r.who} · presentata il {r.date}
+                </span>
+              </span>
+              <span className="jv-num shrink-0 text-[13px] font-semibold text-[#B0CEE2]">{fmtEUR(r.amount)}</span>
+              <span className={cn("jv-label shrink-0 rounded-full px-2 py-1", st.cls)}>{st.label}</span>
+            </motion.li>
+          );
+        })}
+      </ul>
+      <p className="jv-label mt-3 leading-relaxed">
+        Le note spese arrivano da Telegram (foto + importo) e restano in attesa di conferma esplicita del Titolare.
+      </p>
+    </section>
+  );
+}
+
+/* ── Riunioni · Note: decisioni e azioni dalle trascrizioni ─────────── */
+
+const MEETING_NOTES = [
+  {
+    meeting: "QBR LBC · novembre",
+    date: "03/12/2026",
+    decisions: "Ridurre il lead time delle trascrizioni sotto le 48 ore.",
+    actions: "Kanban dedicato sulla pipeline video · owner: JARVIS monitor",
+  },
+  {
+    meeting: "Staff mensile",
+    date: "28/11/2026",
+    decisions: "Nuova tutor di matematica dal 12 gennaio.",
+    actions: "Aggiornare il pannello Genio e le aule di sabato",
+  },
+  {
+    meeting: "Kickoff Monitor Braggio 2.0",
+    date: "21/11/2026",
+    decisions: "Ridisegno della dashboard di monitoraggio.",
+    actions: "API pronte · UI in pianificazione",
+  },
+];
+
+function MeetingNotesPanel() {
+  return (
+    <section aria-label="Note sulle riunioni" className="jv-panel jv-corners flex flex-col p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
+          <StickyNote className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+          Decisioni e azioni
+        </h2>
+        <span className="jv-label rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1">
+          estratte dalle trascrizioni AI
+        </span>
+      </div>
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {MEETING_NOTES.map((n, i) => (
+          <motion.li
+            key={n.meeting}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12 + i * 0.08, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col gap-2 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-[13px] font-semibold text-[#B0CEE2]">{n.meeting}</span>
+              <span className="jv-label shrink-0">{n.date}</span>
+            </div>
+            <p className="text-[12.5px] leading-relaxed text-[var(--jv-text-dim)]">
+              <span className="font-semibold text-[#B0CEE2]">Decisione · </span>
+              {n.decisions}
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-[var(--jv-text-dim)]">
+              <span className="font-semibold text-[#E95D2C]">Azione · </span>
+              {n.actions}
+            </p>
+          </motion.li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ── Progetti · Monitor Braggio 2.0: sezione riservata (vuota) ──────── */
+
+function MonitorBraggioPanel() {
+  return (
+    <section aria-label="Monitor Braggio 2.0: in allestimento" className="jv-panel jv-corners flex min-h-[320px] flex-col items-center justify-center p-8 text-center">
+      <motion.span
+        className="flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--jv-border-strong)] bg-[var(--jv-orange-soft)]"
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: 0.15, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <MonitorDot className="h-7 w-7 text-[#E95D2C]" aria-hidden />
+      </motion.span>
+      <h2 className="font-display mt-4 text-[15px] font-bold text-[#B0CEE2]">Monitor Braggio 2.0</h2>
+      <p className="mt-2 max-w-[460px] text-[13px] leading-relaxed text-[var(--jv-text-dim)]">
+        Sezione riservata: contenuti, metriche e milestone verranno allestiti negli
+        sprint successivi. La struttura di navigazione è già cablata.
+      </p>
+      <span className="jv-label mt-4 rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-1">
+        In allestimento
+      </span>
     </section>
   );
 }

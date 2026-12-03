@@ -129,7 +129,7 @@ export default function JarvisHome() {
                 <SectionHeader id={activeNav} onClose={() => setActiveNav("home")} />
                 <div className="min-h-0 flex-1 overflow-y-auto pb-1 pr-0.5">
                   <div className="mx-auto grid max-w-[1240px] grid-cols-12 gap-4">
-                    <SectionContent id={activeNav} entity={entity} />
+                    <SectionContent id={activeNav} entity={entity} onNavigate={navigate} />
                   </div>
                 </div>
               </motion.div>

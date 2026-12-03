@@ -3,17 +3,23 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import {
+  Banknote,
   CalendarClock,
   ChevronsLeft,
   ChevronsRight,
   Film,
+  FolderKanban,
   LayoutDashboard,
   MonitorDot,
-  Settings,
+  Receipt,
+  Repeat,
+  StickyNote,
+  Undo2,
   Users,
-  Wallet,
   Video,
+  Wallet,
   ShieldCheck,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Sheet,
@@ -22,19 +28,26 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { NAV_GROUPS } from "@/lib/jarvis/data";
+import { NAV_TREE, type NavItem } from "@/lib/jarvis/data";
 import { cn } from "@/lib/utils";
 import { staggerContainer, staggerItem } from "./motion-primitives";
 
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  home: LayoutDashboard,
-  finanza: Wallet,
-  scadenze: CalendarClock,
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  soldi: Wallet,
+  ufficio: Users,
   riunioni: Video,
-  postazioni: MonitorDot,
-  video: Film,
-  crm: Users,
-  impostazioni: Settings,
+  progetti: FolderKanban,
+};
+
+const SUB_ICONS: Record<string, LucideIcon> = {
+  liquidita: Banknote,
+  fisco: Receipt,
+  "costi-fissi": Repeat,
+  rimborsi: Undo2,
+  "riunioni-future": CalendarClock,
+  "riunioni-note": StickyNote,
+  "archivio-video": Film,
+  "monitor-braggio": MonitorDot,
 };
 
 export interface SidebarProps {
@@ -42,12 +55,94 @@ export interface SidebarProps {
   onSelect: (id: string) => void;
 }
 
+function badgeClasses(tone?: string) {
+  return tone === "attenzione"
+    ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]"
+    : "bg-[color-mix(in_oklab,var(--jv-steel)_35%,transparent)] text-[var(--jv-text-dim)]";
+}
+
 /* ── Barra laterale compattabile ─────────────────────────────────────────
-   Larghezza animata con Motion (236px ↔ 68px): in modalità compatta restano
-   solo le icone (con tooltip) così la scena orbitale guadagna spazio senza
-   perdere la sincronizzazione con i settori degli anelli. */
+   Gerarchia visiva: sezioni principali a livello 1, sottocategorie
+   indentate a livello 2 (l'equivalente testuale dell'anello interno
+   dell'ellisse). Animazione larghezza con Motion (236px ↔ 68px). */
 export function Sidebar({ active, onSelect }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+
+  const renderMain = (section: { id: string; label: string; subs: NavItem[] }) => {
+    const Icon = SECTION_ICONS[section.id] ?? LayoutDashboard;
+    const isActive = active === section.id;
+    const childActive = section.subs.some((s) => s.id === active);
+    return (
+      <li key={section.id}>
+        <button
+          type="button"
+          onClick={() => onSelect(section.id)}
+          aria-current={isActive ? "page" : undefined}
+          title={collapsed ? section.label : undefined}
+          className={cn(
+            "group relative flex w-full items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors duration-200",
+            collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
+            "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+            isActive || childActive
+              ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
+              : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+          )}
+        >
+          {(isActive || childActive) && (
+            <motion.span
+              layoutId="nav-active-rail"
+              className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#E95D2C]"
+              transition={{ type: "spring", stiffness: 480, damping: 34 }}
+            />
+          )}
+          <Icon className="h-[17px] w-[17px] shrink-0" />
+          {!collapsed && (
+            <span className="flex-1 whitespace-nowrap text-left font-medium">{section.label}</span>
+          )}
+          {!collapsed && section.subs.length > 0 && (
+            <span className="jv-num text-[10px] text-[var(--jv-text-faint)]">{section.subs.length}</span>
+          )}
+        </button>
+
+        {/* Sottocategorie indentate (visibili da barra estesa) */}
+        {!collapsed && section.subs.length > 0 && (
+          <ul className="mb-1 ml-[26px] mt-0.5 space-y-0.5 border-l border-[var(--jv-border)] pl-2.5">
+            {section.subs.map((sub) => {
+              const SubIcon = SUB_ICONS[sub.id] ?? LayoutDashboard;
+              const isSubActive = active === sub.id;
+              return (
+                <li key={sub.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(sub.id)}
+                    aria-current={isSubActive ? "page" : undefined}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] outline-none transition-colors duration-200",
+                      "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+                      isSubActive
+                        ? "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[#B0CEE2]"
+                        : "text-[var(--jv-text-faint)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_14%,transparent)] hover:text-[#B0CEE2]",
+                    )}
+                  >
+                    <SubIcon
+                      className={cn("h-3.5 w-3.5 shrink-0", isSubActive && "text-[#E95D2C]")}
+                      aria-hidden
+                    />
+                    <span className="flex-1 whitespace-nowrap text-left">{sub.label}</span>
+                    {sub.badge && (
+                      <span className={cn("jv-num rounded-full px-1.5 py-px text-[10px] leading-4", badgeClasses(sub.badgeTone))}>
+                        {sub.badge}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </li>
+    );
+  };
 
   return (
     <motion.aside
@@ -112,79 +207,42 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
         </div>
       )}
 
-      {/* Navigazione: 7 macro-voci in 3 blocchi semantici */}
+      {/* Navigazione: sezioni + sottocategorie indentate */}
       <motion.nav
         className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4"
         variants={staggerContainer}
         initial="hidden"
         animate="show"
       >
-        {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="mb-5">
-            {!collapsed && (
-              <motion.p variants={staggerItem} className="jv-label whitespace-nowrap px-2 pb-2">
-                {group.title}
-              </motion.p>
-            )}
-            {collapsed && <div className="mx-2 mb-2 h-px bg-[var(--jv-border)]" aria-hidden />}
-            <motion.ul variants={staggerItem} className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = ICONS[item.id] ?? LayoutDashboard;
-                const isActive = active === item.id;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => onSelect(item.id)}
-                      aria-current={isActive ? "page" : undefined}
-                      title={collapsed ? item.label : undefined}
-                      className={cn(
-                        "group relative flex w-full items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors duration-200",
-                        collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
-                        "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
-                        isActive
-                          ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
-                          : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
-                      )}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="nav-active-rail"
-                          className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#E95D2C]"
-                          transition={{ type: "spring", stiffness: 480, damping: 34 }}
-                        />
-                      )}
-                      <Icon className="h-[17px] w-[17px] shrink-0" />
-                      {!collapsed && (
-                        <>
-                          <span className="flex-1 whitespace-nowrap text-left">{item.label}</span>
-                          {item.badge && (
-                            <span
-                              className={cn(
-                                "jv-num rounded-full px-1.5 py-px text-[10.5px] leading-4",
-                                item.badgeTone === "attenzione"
-                                  ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]"
-                                  : "bg-[color-mix(in_oklab,var(--jv-steel)_35%,transparent)] text-[var(--jv-text-dim)]",
-                              )}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </>
-                      )}
-                      {collapsed && item.badge && item.badgeTone === "attenzione" && (
-                        <span
-                          className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#E95D2C]"
-                          aria-hidden
-                        />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </motion.ul>
-          </div>
-        ))}
+        <motion.ul variants={staggerItem} className="space-y-0.5">
+          <li>
+            <button
+              type="button"
+              onClick={() => onSelect("home")}
+              aria-current={active === "home" ? "page" : undefined}
+              title={collapsed ? "Nucleo" : undefined}
+              className={cn(
+                "group relative flex w-full items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors duration-200",
+                collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
+                "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+                active === "home"
+                  ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
+                  : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+              )}
+            >
+              {active === "home" && (
+                <motion.span
+                  layoutId="nav-active-rail"
+                  className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#E95D2C]"
+                  transition={{ type: "spring", stiffness: 480, damping: 34 }}
+                />
+              )}
+              <LayoutDashboard className="h-[17px] w-[17px] shrink-0" />
+              {!collapsed && <span className="flex-1 whitespace-nowrap text-left font-medium">Nucleo</span>}
+            </button>
+          </li>
+          {NAV_TREE.map(renderMain)}
+        </motion.ul>
       </motion.nav>
 
       {/* Utente e ruolo (Owner: accesso totale, Sezione 2.2 SRS) */}
@@ -244,50 +302,93 @@ export function MobileSidebar({
           <SheetDescription className="sr-only">Navigazione principale</SheetDescription>
         </SheetHeader>
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigazione principale (mobile)">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title} className="mb-5">
-              <p className="jv-label px-2 pb-2">{group.title}</p>
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const Icon = ICONS[item.id] ?? LayoutDashboard;
-                  const isActive = active === item.id;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSelect(item.id);
-                          onOpenChange(false);
-                        }}
-                        aria-current={isActive ? "page" : undefined}
-                        className={cn(
-                          "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] outline-none transition-colors",
-                          isActive
-                            ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
-                            : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
-                        )}
-                      >
-                        <Icon className="h-[17px] w-[17px] shrink-0" />
-                        <span className="flex-1 text-left">{item.label}</span>
-                        {item.badge && (
-                          <span
-                            className={cn(
-                              "jv-num rounded-full px-1.5 py-px text-[10.5px] leading-4",
-                              item.badgeTone === "attenzione"
-                                ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]"
-                                : "bg-[color-mix(in_oklab,var(--jv-steel)_35%,transparent)] text-[var(--jv-text-dim)]",
-                            )}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          <ul className="space-y-0.5">
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect("home");
+                  onOpenChange(false);
+                }}
+                aria-current={active === "home" ? "page" : undefined}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] outline-none transition-colors",
+                  active === "home"
+                    ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
+                    : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+                )}
+              >
+                <LayoutDashboard className="h-[17px] w-[17px] shrink-0" />
+                <span className="flex-1 text-left font-medium">Nucleo</span>
+              </button>
+            </li>
+            {NAV_TREE.map((section) => {
+              const Icon = SECTION_ICONS[section.id] ?? LayoutDashboard;
+              const isActive = active === section.id;
+              const childActive = section.subs.some((s) => s.id === active);
+              return (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelect(section.id);
+                      if (section.subs.length === 0) onOpenChange(false);
+                    }}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] outline-none transition-colors",
+                      isActive || childActive
+                        ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
+                        : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+                    )}
+                  >
+                    <Icon className="h-[17px] w-[17px] shrink-0" />
+                    <span className="flex-1 text-left font-medium">{section.label}</span>
+                    {section.subs.length > 0 && (
+                      <span className="jv-num text-[10px] text-[var(--jv-text-faint)]">{section.subs.length}</span>
+                    )}
+                  </button>
+                  {section.subs.length > 0 && (
+                    <ul className="ml-[26px] mt-0.5 space-y-0.5 border-l border-[var(--jv-border)] pl-2.5">
+                      {section.subs.map((sub) => {
+                        const SubIcon = SUB_ICONS[sub.id] ?? LayoutDashboard;
+                        const isSubActive = active === sub.id;
+                        return (
+                          <li key={sub.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSelect(sub.id);
+                                onOpenChange(false);
+                              }}
+                              aria-current={isSubActive ? "page" : undefined}
+                              className={cn(
+                                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] outline-none transition-colors",
+                                isSubActive
+                                  ? "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[#B0CEE2]"
+                                  : "text-[var(--jv-text-faint)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_14%,transparent)] hover:text-[#B0CEE2]",
+                              )}
+                            >
+                              <SubIcon
+                                className={cn("h-3.5 w-3.5 shrink-0", isSubActive && "text-[#E95D2C]")}
+                                aria-hidden
+                              />
+                              <span className="flex-1 text-left">{sub.label}</span>
+                              {sub.badge && (
+                                <span className={cn("jv-num rounded-full px-1.5 py-px text-[10px] leading-4", badgeClasses(sub.badgeTone))}>
+                                  {sub.badge}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </nav>
       </SheetContent>
     </Sheet>

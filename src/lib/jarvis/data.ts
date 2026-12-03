@@ -450,11 +450,10 @@ export const COMMANDS: CommandEntry[] = [
   { group: "Azioni rapide", label: "Nuova nota spese Genio", hint: "mensile Genio → Titolare" },
   { group: "Azioni rapide", label: "Prepara pubblicazione YouTube", hint: "titolo, descrizione, capitoli" },
   { group: "Azioni rapide", label: "Parla con JARVIS a voce", hint: "assistente Owner" },
-  { group: "Navigazione", label: "Vai a Finanza", hint: "liquidità, fisco, costi fissi" },
-  { group: "Navigazione", label: "Vai a Riunioni e Zoom", hint: "pipeline registrazioni" },
-  { group: "Navigazione", label: "Vai a Postazioni", hint: "prenotazioni e conflitti" },
-  { group: "Navigazione", label: "Vai ad Archivio Video", hint: "2.531 video sul NAS" },
-  { group: "Navigazione", label: "Vai al CRM", hint: "contatti, eventi, fatturazione" },
+  { group: "Navigazione", label: "Vai a Soldi", hint: "liquidità, fisco, costi fissi, rimborsi" },
+  { group: "Navigazione", label: "Vai a Ufficio e collaboratori", hint: "postazioni, contatti, eventi" },
+  { group: "Navigazione", label: "Vai a Riunioni", hint: "future, note, archivio video" },
+  { group: "Navigazione", label: "Vai a Progetti", hint: "monitor Braggio 2.0" },
   { group: "Contatti", label: "Maria Ricci", hint: "tutor · fisica · 32 eventi", keywords: "tutor fisica ricci" },
   { group: "Contatti", label: "Piero Conti", hint: "studente · metodo di studio", keywords: "studente conti" },
   { group: "Contatti", label: "Luca Bianchi", hint: "tutor · matematica", keywords: "tutor matematica" },
@@ -520,7 +519,7 @@ export const SDI_INVOICES: SdiInvoice[] = [
   { id: "FT-2026-114", subject: "LBC · dividendi consultanza", amount: 4_180.0, issued: "21/11/2026", status: "accettata" },
 ];
 
-/* ── Sidebar (voci per ruolo OWNER, 2 blocchi + sistema) ────────────── */
+/* ── Sidebar (gerarchia sezioni ▸ sottocategorie, vista OWNER) ──────── */
 
 export interface NavItem {
   id: string;
@@ -529,26 +528,46 @@ export interface NavItem {
   badgeTone?: "critica" | "attenzione" | "neutro";
 }
 
-export const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
+export interface NavSection {
+  id: string;
+  label: string;
+  /** Sottocategorie: nell'ellisse vivono sull'anello interno, nella barra
+      laterale sono le voci indentate sotto la sezione madre. */
+  subs: NavItem[];
+}
+
+export const NAV_TREE: NavSection[] = [
   {
-    title: "Panoramica",
-    items: [
-      { id: "home", label: "Home" },
-      { id: "finanza", label: "Finanza" },
-      { id: "scadenze", label: "Scadenze", badge: "6", badgeTone: "attenzione" },
+    id: "soldi",
+    label: "Soldi",
+    subs: [
+      { id: "liquidita", label: "Liquidità" },
+      { id: "fisco", label: "Fisco" },
+      { id: "costi-fissi", label: "Costi fissi" },
+      { id: "rimborsi", label: "Rimborsi" },
+    ],
+  },
+  { id: "ufficio", label: "Ufficio e collaboratori", subs: [] },
+  {
+    id: "riunioni",
+    label: "Riunioni",
+    subs: [
+      { id: "riunioni-future", label: "Riunioni future" },
+      { id: "riunioni-note", label: "Note sulle riunioni" },
+      { id: "archivio-video", label: "Archivio video", badge: "14", badgeTone: "neutro" },
     ],
   },
   {
-    title: "Operativo",
-    items: [
-      { id: "riunioni", label: "Riunioni e Zoom" },
-      { id: "postazioni", label: "Postazioni" },
-      { id: "video", label: "Archivio Video", badge: "14", badgeTone: "neutro" },
-      { id: "crm", label: "CRM" },
-    ],
-  },
-  {
-    title: "Sistema",
-    items: [{ id: "impostazioni", label: "Impostazioni" }],
+    id: "progetti",
+    label: "Progetti",
+    subs: [{ id: "monitor-braggio", label: "Monitor Braggio 2.0" }],
   },
 ];
+
+/* Lookup veloce: id (sezione o sottocategoria) → sezione madre. */
+export const NAV_PARENT_OF: Record<string, string> = Object.fromEntries(
+  NAV_TREE.flatMap((s) => [
+    [s.id, s.id],
+    ...s.subs.map((sub) => [sub.id, s.id]),
+  ]),
+) as Record<string, string>;
