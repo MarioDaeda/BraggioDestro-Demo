@@ -92,6 +92,8 @@ export default function JarvisHome() {
         /* Esc dentro un menu, un popover o un dialogo chiude quello, non la finestra. */
         const t = e.target as HTMLElement | null;
         if (t?.closest?.('[role="menu"],[role="dialog"],[role="listbox"]')) return;
+        /* Esc mentre si scrive (commenti, ricerche) non deve chiudere la finestra. */
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
         if (topId) api.close(topId);
         else if (activeNav !== "home") setActiveNav("home");
       }
