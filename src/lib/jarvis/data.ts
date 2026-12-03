@@ -1,5 +1,5 @@
 /*
-  Dati fittizi del mockup — coerenza garantita con la SRS JARVIS v1.0:
+  Dati fittizi del mockup · coerenza garantita con la SRS JARVIS v1.0:
   4 Entità (LBC_HOLDING, GENIO_SRL, PIVA_TITOLARE, PRIVATO), 3 ruoli
   (OWNER, SEGRETERIA, TUTOR), formati italiani, orario Roma.
   Scenario: oggi è mercoledì 03/12/2026, vista OWNER.
@@ -18,11 +18,11 @@ export interface Entity {
 }
 
 export const ENTITIES: Entity[] = [
-  { id: "TUTTI", label: "Tutti i perimetri", short: "Tutti", color: "#B0CEE2", balance: 73_540 },
-  { id: "GENIO_SRL", label: "Genio Studio Lab S.r.l.", short: "Genio", color: "#B0CEE2", balance: 48_320 },
-  { id: "LBC_HOLDING", label: "LBC (Holding Pura)", short: "LBC", color: "#45586C", balance: 12_150 },
-  { id: "PIVA_TITOLARE", label: "P.IVA individuale", short: "P.IVA", color: "#E95D2C", balance: 7_840 },
-  { id: "PRIVATO", label: "Sfera privata del Titolare", short: "Privato", color: "#A63E1B", balance: 5_230 },
+  { id: "TUTTI", label: "Tutti i perimetri", short: "Tutti", color: "#0B3B8C", balance: 73_540 },
+  { id: "GENIO_SRL", label: "Genio Studio Lab S.r.l.", short: "Genio", color: "#1D5CD6", balance: 48_320 },
+  { id: "LBC_HOLDING", label: "LBC (Holding Pura)", short: "LBC", color: "#94A3B8", balance: 12_150 },
+  { id: "PIVA_TITOLARE", label: "P.IVA individuale", short: "P.IVA", color: "#242830", balance: 7_840 },
+  { id: "PRIVATO", label: "Sfera privata del Titolare", short: "Privato", color: "#F59E0B", balance: 5_230 },
 ];
 
 /* ── Tag dei perimetri (alpha, modello Notion: un solo utente Owner) ───
@@ -40,10 +40,10 @@ export interface PerimeterTag {
 }
 
 export const PERIMETER_TAGS: PerimeterTag[] = [
-  { id: "LBC", label: "LBC (Holding)", short: "LBC", color: "#45586C" },
-  { id: "GENIO", label: "Genio Studio Lab", short: "Genio", color: "#B0CEE2" },
-  { id: "PIVA", label: "P.IVA individuale", short: "P.IVA", color: "#E95D2C" },
-  { id: "PRIVATO", label: "Privato", short: "Privato", color: "#A63E1B" },
+  { id: "LBC", label: "LBC (Holding)", short: "LBC", color: "#94A3B8" },
+  { id: "GENIO", label: "Genio Studio Lab", short: "Genio", color: "#1D5CD6" },
+  { id: "PIVA", label: "P.IVA individuale", short: "P.IVA", color: "#242830" },
+  { id: "PRIVATO", label: "Privato", short: "Privato", color: "#F59E0B" },
 ];
 
 export const ALL_TAG_IDS: TagId[] = PERIMETER_TAGS.map((t) => t.id);
@@ -153,7 +153,7 @@ export const FINANCE_BY_ENTITY: Record<EntityId, FinanceFrame> = {
       { label: "Affitti (Ufficio, Vicolo Gioia, Garage)", amount: 1_850.0, due: "15/12/2026" },
       { label: "Polizze", amount: 400.0, due: "vari" },
       { label: "TARI", amount: 212.0, due: "20/12/2026" },
-      { label: "Utanze", amount: 50.0, due: "vari" },
+      { label: "Utenze", amount: 50.0, due: "vari" },
     ],
     chips: { sede: "Sfera privata", periodo: "Prossimi 30 giorni" },
     aggiornamento: "03/12/2026 08:47",
@@ -277,13 +277,13 @@ export const DEADLINES: Deadline[] = [
     due: "16/12/2026",
     daysLeft: 13,
     level: "attenzione",
-    what: "Contributo fissato da pagare entro il 16/12/2026.",
+    what: "Contributo fisso da pagare entro il 16/12/2026.",
     why: "Seconda rata dell'anno per l'attività individuale del Titolare.",
     action: "Verifica l'avviso → imposta l'addebito sul conto P.IVA.",
   },
   {
     id: "DL-5",
-    title: "Affitto Ufficio — dicembre",
+    title: "Affitto Ufficio, dicembre",
     entity: "PRIVATO",
     entityShort: "Privato",
     amount: 1_100.0,
@@ -296,7 +296,7 @@ export const DEADLINES: Deadline[] = [
   },
   {
     id: "DL-6",
-    title: "TARI — saldo annuo",
+    title: "TARI, saldo annuo",
     entity: "PRIVATO",
     entityShort: "Privato",
     amount: 212.4,
@@ -326,7 +326,7 @@ export const MEETINGS_TODAY: Meeting[] = [
   {
     id: "M-1",
     time: "09:30",
-    title: "Fisica applicata — ripetizione",
+    title: "Fisica applicata, ripetizione",
     tutor: "Maria Ricci",
     place: "Zoom A",
     duration: "60 min",
@@ -336,7 +336,7 @@ export const MEETINGS_TODAY: Meeting[] = [
   {
     id: "M-2",
     time: "11:00",
-    title: "Metodo di studio — ciclo base",
+    title: "Metodo di studio, ciclo base",
     tutor: "Piero Conti",
     place: "Postazione 3",
     duration: "90 min",
@@ -356,7 +356,7 @@ export const MEETINGS_TODAY: Meeting[] = [
   {
     id: "M-4",
     time: "16:15",
-    title: "Matematica — analisi 4ª",
+    title: "Matematica, analisi 4ª",
     tutor: "Luca Bianchi",
     place: "Zoom B",
     duration: "60 min",
@@ -374,9 +374,9 @@ export const OPERATIONS = {
   riunioniOggi: MEETINGS_TODAY.length,
   eventiMese: 3,
   ring: [
-    { label: "Postazioni occupate", value: 5, maxValue: 7, color: "#E95D2C" },
-    { label: "Occupazione settimana", value: 78, maxValue: 100, color: "#B0CEE2" },
-    { label: "Tutor attivi", value: 9, maxValue: 11, color: "#45586C" },
+    { label: "Postazioni occupate", value: 5, maxValue: 7, color: "#0B3B8C" },
+    { label: "Occupazione settimana", value: 78, maxValue: 100, color: "#1D5CD6" },
+    { label: "Tutor attivi", value: 9, maxValue: 11, color: "#94A3B8" },
   ],
 };
 
@@ -403,24 +403,24 @@ export const VIDEO_PIPELINE = {
   jobs: [
     {
       id: "V-1",
-      title: "Metodo di studio — scuola media",
+      title: "Metodo di studio, scuola media",
       stage: "trascrizione",
       progress: 68,
-      meta: "registrato 01/12 · 52 min · Zoom",
+      meta: "Registrato il 01/12, 52 min, Zoom",
     },
     {
       id: "V-2",
-      title: "Corso fisica — onda e suono",
+      title: "Corso fisica, onda e suono",
       stage: "catalogazione",
       progress: 41,
-      meta: "archivio NAS · 38 min · in locale",
+      meta: "Archivio NAS, 38 min, in locale",
     },
     {
       id: "V-3",
-      title: "QBR LBC — novembre",
+      title: "QBR LBC, novembre",
       stage: "coda",
       progress: 0,
-      meta: "caricato oggi · 61 min",
+      meta: "Caricato oggi, 61 min",
     },
   ] as VideoJob[],
 };
@@ -466,8 +466,8 @@ export const ASSISTANT_THREAD: AssistantMessage[] = [
   {
     id: "A-0",
     role: "jarvis",
-    text: "Buongiorno Mario. Ho consolidato i dati delle 08:47: margine libero reale a 30 giorni di Genio a 26.870,00 €, 6 scadenze monitorate, 14 video in elaborazione. Chiedimi pure.",
-    fonte: "Riepilogo mattutino · dati consolidati 03/12/2026 08:47",
+    text: "Buongiorno Luca. Ho consolidato i dati delle 08:47: margine libero reale a 30 giorni di Genio a 26.870,00 €, 6 scadenze monitorate, 14 video in elaborazione. Chiedimi pure.",
+    fonte: "Riepilogo mattutino, dati consolidati 03/12/2026 08:47",
     time: "08:47",
   },
   {
@@ -480,7 +480,7 @@ export const ASSISTANT_THREAD: AssistantMessage[] = [
     id: "A-2",
     role: "jarvis",
     text: "Sì. Il margine libero reale di Genio nei prossimi 30 giorni è di 26.870,00 € (saldo 48.320,00 € − uscite certe 21.450,00 €). Con un acquisto di 3.000,00 € il margine scende a 23.870,00 € e copre tutte le scadenze, incluso il F24 del 16/12.",
-    fonte: "Pannello Finanza · aggiornato 03/12/2026 08:47",
+    fonte: "Pannello Finanza, aggiornato 03/12/2026 08:47",
     time: "08:48",
   },
   {
@@ -494,11 +494,11 @@ export const ASSISTANT_THREAD: AssistantMessage[] = [
     role: "contract",
     time: "08:49",
     contract: {
-      title: "Spostamento appuntamento — Piero Conti",
-      summary: "Metodo di studio — ciclo base · 90 min · tutor Piero Conti",
+      title: "Spostamento appuntamento, Piero Conti",
+      summary: "Metodo di studio, ciclo base, 90 min, tutor Piero Conti",
       changes: [
         { field: "Ora", before: "15:00", after: "17:00" },
-        { field: "Postazione", before: "Postazione 3", after: "Aula 3 · proiettore" },
+        { field: "Postazione", before: "Postazione 3", after: "Aula 3, proiettore" },
       ],
       note: "Aula 3 è libera dalle 16:45 alle 18:30 e soddisfa il requisito proiettore. Il tutor riceverà un promemoria Telegram dopo la conferma.",
     },
@@ -530,16 +530,16 @@ export const COMMANDS: CommandEntry[] = [
   { group: "Navigazione", label: "Vai a Ufficio e collaboratori", hint: "postazioni, contatti, eventi" },
   { group: "Navigazione", label: "Vai a Riunioni", hint: "future, note, archivio video" },
   { group: "Navigazione", label: "Vai a Progetti", hint: "monitor Braggio 2.0" },
-  { group: "Contatti", label: "Maria Ricci", hint: "tutor · fisica · 32 eventi", keywords: "tutor fisica ricci" },
-  { group: "Contatti", label: "Piero Conti", hint: "studente · metodo di studio", keywords: "studente conti" },
-  { group: "Contatti", label: "Luca Bianchi", hint: "tutor · matematica", keywords: "tutor matematica" },
-  { group: "Contatti", label: "Elena Ferrari", hint: "cliente LBC · contratto 2026", keywords: "lbc cliente" },
-  { group: "Fatture SDI", label: "FT-2026-118 · 2.400,00 €", hint: "Cliente Meridiana · emessa 28/11", keywords: "fattura genio" },
-  { group: "Fatture SDI", label: "FT-2026-119 · 860,00 €", hint: "Studio Russo · emessa 01/12", keywords: "fattura genio" },
-  { group: "Fatture SDI", label: "FT-2026-114 · 4.180,00 €", hint: "LBC · dividendi consultanza", keywords: "fattura lbc" },
-  { group: "Archivio video", label: "Metodo di studio — scuola media", hint: "01/12 · trascrizione 68%", keywords: "lezione zoom" },
-  { group: "Archivio video", label: "Corso fisica — onda e suono", hint: "NAS · catalogazione 41%", keywords: "lezione fisica" },
-  { group: "Archivio video", label: "QBR LBC — novembre", hint: "oggi · in coda", keywords: "riunione lbc" },
+  { group: "Contatti", label: "Maria Ricci", hint: "tutor, fisica, 32 eventi", keywords: "tutor fisica ricci" },
+  { group: "Contatti", label: "Piero Conti", hint: "studente, metodo di studio", keywords: "studente conti" },
+  { group: "Contatti", label: "Luca Bianchi", hint: "tutor, matematica", keywords: "tutor matematica" },
+  { group: "Contatti", label: "Elena Ferrari", hint: "cliente LBC, contratto 2026", keywords: "lbc cliente" },
+  { group: "Fatture SDI", label: "FT-2026-118, 2.400,00 €", hint: "Cliente Meridiana, emessa 28/11", keywords: "fattura genio" },
+  { group: "Fatture SDI", label: "FT-2026-119, 860,00 €", hint: "Studio Russo, emessa 01/12", keywords: "fattura genio" },
+  { group: "Fatture SDI", label: "FT-2026-114, 4.180,00 €", hint: "LBC, dividendi consulenza", keywords: "fattura lbc" },
+  { group: "Archivio video", label: "Metodo di studio, scuola media", hint: "01/12, trascrizione 68%", keywords: "lezione zoom" },
+  { group: "Archivio video", label: "Corso fisica, onda e suono", hint: "NAS, catalogazione 41%", keywords: "lezione fisica" },
+  { group: "Archivio video", label: "QBR LBC, novembre", hint: "oggi, in coda", keywords: "riunione lbc" },
 ];
 
 /* ── Postazioni (7 totale: 4 postazioni + 3 aule, SRS RF-3) ──────────── */
@@ -556,11 +556,11 @@ export interface Station {
 }
 
 export const STATIONS: Station[] = [
-  { id: "P1", label: "Postazione 1", kind: "postazione", state: "occupata", detail: "Elena Ferrari · consultazione LBC · fino 12:00", tags: ["GENIO", "LBC"] },
+  { id: "P1", label: "Postazione 1", kind: "postazione", state: "occupata", detail: "Elena Ferrari, consultazione LBC, fino 12:00", tags: ["GENIO", "LBC"] },
   { id: "P2", label: "Postazione 2", kind: "postazione", state: "occupata", detail: "Preparazione materiale didattico", tags: ["GENIO"] },
-  { id: "P3", label: "Postazione 3", kind: "postazione", state: "occupata", detail: "Metodo di studio · Piero Conti · in corso fino 12:30", tags: ["GENIO"] },
-  { id: "P4", label: "Postazione 4", kind: "postazione", state: "prenotata", detail: "Riunione operativa Genio · 14:30", tags: ["GENIO"] },
-  { id: "A1", label: "Aula 1", kind: "aula", state: "prenotata", detail: "Piero Conti · proiettore · 16:45–18:30", tags: ["GENIO"] },
+  { id: "P3", label: "Postazione 3", kind: "postazione", state: "occupata", detail: "Metodo di studio, Piero Conti, in corso fino 12:30", tags: ["GENIO"] },
+  { id: "P4", label: "Postazione 4", kind: "postazione", state: "prenotata", detail: "Riunione operativa Genio, 14:30", tags: ["GENIO"] },
+  { id: "A1", label: "Aula 1", kind: "aula", state: "prenotata", detail: "Piero Conti, proiettore, 16:45–18:30", tags: ["GENIO"] },
   { id: "A2", label: "Aula 2", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni", tags: ["GENIO"] },
   { id: "A3", label: "Aula 3", kind: "aula", state: "libera", detail: "Disponibile per prenotazioni", tags: ["GENIO"] },
 ];
@@ -576,10 +576,10 @@ export interface CrmContact {
 }
 
 export const CRM_CONTACTS: CrmContact[] = [
-  { id: "C-1", name: "Maria Ricci", role: "Tutor · Fisica applicata", entity: "GENIO_SRL", events: "32 eventi mese" },
-  { id: "C-2", name: "Piero Conti", role: "Studente · Metodo di studio", entity: "GENIO_SRL", events: "2 sessioni settimana" },
-  { id: "C-3", name: "Luca Bianchi", role: "Tutor · Matematica", entity: "GENIO_SRL", events: "18 eventi mese" },
-  { id: "C-4", name: "Elena Ferrari", role: "Cliente LBC · contratto 2026", entity: "LBC_HOLDING", events: "4 eventi mese" },
+  { id: "C-1", name: "Maria Ricci", role: "Tutor, Fisica applicata", entity: "GENIO_SRL", events: "32 eventi mese" },
+  { id: "C-2", name: "Piero Conti", role: "Studente, Metodo di studio", entity: "GENIO_SRL", events: "2 sessioni settimana" },
+  { id: "C-3", name: "Luca Bianchi", role: "Tutor, Matematica", entity: "GENIO_SRL", events: "18 eventi mese" },
+  { id: "C-4", name: "Elena Ferrari", role: "Cliente LBC, contratto 2026", entity: "LBC_HOLDING", events: "4 eventi mese" },
 ];
 
 export interface SdiInvoice {
@@ -593,7 +593,7 @@ export interface SdiInvoice {
 export const SDI_INVOICES: SdiInvoice[] = [
   { id: "FT-2026-119", subject: "Studio Russo", amount: 860.0, issued: "01/12/2026", status: "in-invio" },
   { id: "FT-2026-118", subject: "Cliente Meridiana", amount: 2_400.0, issued: "28/11/2026", status: "accettata" },
-  { id: "FT-2026-114", subject: "LBC · dividendi consultanza", amount: 4_180.0, issued: "21/11/2026", status: "accettata" },
+  { id: "FT-2026-114", subject: "LBC, dividendi consulenza", amount: 4_180.0, issued: "21/11/2026", status: "accettata" },
 ];
 
 /* ── Sidebar (gerarchia sezioni ▸ sottocategorie, vista OWNER) ──────── */

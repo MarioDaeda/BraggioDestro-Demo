@@ -22,21 +22,20 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
   return (
     <section
       aria-label="Finanza: saldo, uscite certe e margine libero"
-      className="jv-panel jv-corners flex flex-col p-5"
+      className="jv-section flex flex-col"
     >
       {/* Intestazione + chip di contesto */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
-          <Landmark className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+        <h2 className="font-display text-[15px] font-semibold tracking-tight text-[var(--jv-ink)]">
           Finanza
         </h2>
         <div className="flex items-center gap-1.5">
-          <span className="flex items-center gap-1.5 rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1 text-[11.5px] text-[var(--jv-text-dim)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B0CEE2]" aria-hidden />
+          <span className="flex items-center gap-1.5 text-[11.5px] text-[var(--jv-text-dim)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--jv-cobalt)]" aria-hidden />
             {fin.chips.sede}
           </span>
-          <span className="flex items-center gap-1.5 rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1 text-[11.5px] text-[var(--jv-text-dim)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#45586C]" aria-hidden />
+          <span className="flex items-center gap-1.5 text-[11.5px] text-[var(--jv-text-dim)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--jv-steel)]" aria-hidden />
             {fin.chips.periodo}
           </span>
         </div>
@@ -45,7 +44,7 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
       {/* Tripla cornice: saldo · uscite certe · margine libero */}
       <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-3">
         <motion.div
-          className="flex flex-col justify-between rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-3.5"
+          className="flex flex-col justify-between rounded-md bg-[var(--jv-inset)] p-3.5"
           initial={false}
         >
           <p className="jv-label flex items-center gap-1.5">
@@ -54,14 +53,14 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
           <AnimatedNumber
             value={fin.saldo}
             format={fmtEURCompact}
-            className="jv-num mt-2 block text-[clamp(1.35rem,2.2vw,1.7rem)] font-semibold leading-none text-[#B0CEE2]"
+            className="jv-num mt-2 block text-[clamp(1.35rem,2.2vw,1.7rem)] font-semibold leading-none text-[var(--jv-ink)]"
             delay={0.15}
           />
           <p className="jv-num mt-1 text-[11.5px] text-[var(--jv-text-faint)]">{fmtEUR(fin.saldo)}</p>
           <p
             className={cn(
               "jv-num mt-2 flex items-center gap-1 text-[11.5px]",
-              fin.variazioneMese >= 0 ? "text-[#B0CEE2]" : "text-[#E95D2C]",
+              fin.variazioneMese >= 0 ? "text-[var(--jv-ink)]" : "text-[var(--jv-amber-ink)]",
             )}
           >
             {fin.variazioneMese >= 0 ? (
@@ -71,11 +70,11 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
             )}
             {fin.variazioneMese >= 0 ? "+" : "−"}
             {fmtEUR(Math.abs(fin.variazioneMese))} ({fin.variazionePct >= 0 ? "+" : "−"}
-            {Math.abs(fin.variazionePct).toLocaleString("it-IT", { minimumFractionDigits: 1 })}%) · 30 gg
+            {Math.abs(fin.variazionePct).toLocaleString("it-IT", { minimumFractionDigits: 1 })}%) in 30 giorni
           </p>
         </motion.div>
 
-        <motion.div className="flex flex-col justify-between rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-3.5">
+        <motion.div className="flex flex-col justify-between rounded-md bg-[var(--jv-inset)] p-3.5">
           <p className="jv-label flex items-center gap-1.5">
             <Scale className="h-3.5 w-3.5" aria-hidden /> Uscite certe
           </p>
@@ -87,7 +86,7 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
           />
           <p className="jv-num mt-1 text-[11.5px] text-[var(--jv-text-faint)]">{fmtEUR(fin.usciteCerte)}</p>
           <p className="mt-2 text-[11.5px] text-[var(--jv-text-faint)]">
-            {fin.componentiUscite.length} impegni pianificati · 30 gg
+            {fin.componentiUscite.length} impegni pianificati in 30 giorni
           </p>
         </motion.div>
 
@@ -101,23 +100,23 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(120% 90% at 85% 0%, rgba(176,206,226,0.16), transparent 60%)",
+                "radial-gradient(120% 90% at 85% 0%, rgba(29,92,214,0.10), transparent 60%)",
             }}
           />
           <p className="jv-label flex items-center gap-1.5 text-[var(--jv-text-dim)]">
-            <Landmark className="h-3.5 w-3.5 text-[#B0CEE2]" aria-hidden /> Margine libero reale
+            <Landmark className="h-3.5 w-3.5 text-[var(--jv-ink)]" aria-hidden /> Margine libero reale
           </p>
           <AnimatedNumber
             value={fin.margineLibero}
             format={fmtEURCompact}
-            className="jv-num relative mt-2 block text-[clamp(1.5rem,2.6vw,1.9rem)] font-bold leading-none text-[#B0CEE2]"
+            className="jv-num relative mt-2 block text-[clamp(1.5rem,2.6vw,1.9rem)] font-bold leading-none text-[var(--jv-ink)]"
             delay={0.45}
           />
           <p className="jv-num relative mt-1 text-[11.5px] text-[var(--jv-text-dim)]">
             {fmtEUR(fin.margineLibero)}
           </p>
           <p className="relative mt-2 text-[11.5px] text-[var(--jv-text-dim)]">
-            Saldo − uscite certe · acquirevole
+            Saldo meno uscite certe, quanto puoi spendere
           </p>
         </motion.div>
       </div>
@@ -125,14 +124,14 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
       {/* Andamento saldo 30 giorni (sparkline Bklit) */}
       <div className="mt-4">
         <div className="mb-1 flex items-center justify-between">
-          <p className="jv-label">Andamento saldo · 30 giorni</p>
+          <p className="jv-label">Andamento del saldo, ultimi 30 giorni</p>
           <p className="jv-label">Agg. {fin.aggiornamento}</p>
         </div>
         <AreaSparkline
           data={trendRows}
           dataKey="v"
           height={76}
-          color="#B0CEE2"
+          color="#1D5CD6"
           fill="gradient"
           fillOpacity={0.22}
           strokeWidth={1.8}
@@ -155,12 +154,12 @@ export function FinanceWidget({ frame: fin }: { frame: FinanceFrame }) {
               transition={{ delay: 0.55 + i * 0.08, duration: 0.4 }}
             >
               <span className="flex min-w-0 items-center gap-2 text-[var(--jv-text-dim)]">
-                <span className="h-1 w-1 shrink-0 rounded-full bg-[#45586C]" aria-hidden />
+                <span className="h-1 w-1 shrink-0 rounded-full bg-[var(--jv-steel)]" aria-hidden />
                 <span className="truncate">{c.label}</span>
               </span>
               <span className="flex shrink-0 items-center gap-2.5">
                 <span className="jv-num text-[11px] text-[var(--jv-text-faint)]">{c.due}</span>
-                <span className="jv-num text-[#B0CEE2]">{fmtEUR(c.amount)}</span>
+                <span className="jv-num text-[var(--jv-ink)]">{fmtEUR(c.amount)}</span>
               </span>
             </motion.li>
           ))}

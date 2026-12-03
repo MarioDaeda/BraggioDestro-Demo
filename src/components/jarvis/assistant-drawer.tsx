@@ -56,8 +56,8 @@ function ContractCard({ msg }: { msg: AssistantMessage }) {
             : "border-[var(--jv-border)] bg-[var(--jv-inset)]",
         )}
       >
-        <p className="flex items-center gap-2 text-[13px] font-semibold text-[#B0CEE2]">
-          <CircleCheck className="h-4 w-4 text-[#B0CEE2]" aria-hidden />
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-[var(--jv-ink)]">
+          <CircleCheck className="h-4 w-4 text-[var(--jv-ink)]" aria-hidden />
           {state === "done" ? "Azione eseguita" : "Azione annullata"}
         </p>
         <p className="mt-1 text-[12.5px] text-[var(--jv-text-dim)]">
@@ -76,8 +76,8 @@ function ContractCard({ msg }: { msg: AssistantMessage }) {
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       className="rounded-xl border border-[color-mix(in_oklab,var(--jv-orange)_50%,transparent)] bg-[color-mix(in_oklab,var(--jv-orange)_7%,transparent)] p-3.5"
     >
-      <p className="jv-label !text-[#E95D2C]">Contratto di esecuzione · da confermare</p>
-      <p className="mt-1.5 text-[13px] font-semibold text-[#B0CEE2]">{c.title}</p>
+      <p className="jv-label !text-[var(--jv-amber-ink)]">Contratto di esecuzione · da confermare</p>
+      <p className="mt-1.5 text-[13px] font-semibold text-[var(--jv-ink)]">{c.title}</p>
       <p className="mt-0.5 text-[11.5px] text-[var(--jv-text-dim)]">{c.summary}</p>
 
       <div className="mt-3 overflow-hidden rounded-lg border border-[var(--jv-border)]">
@@ -87,11 +87,11 @@ function ContractCard({ msg }: { msg: AssistantMessage }) {
             className="flex items-center gap-2 border-b border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1.5 last:border-b-0"
           >
             <span className="jv-label w-[74px] shrink-0">{ch.field}</span>
-            <span className="jv-num text-[11.5px] text-[var(--jv-text-faint)] line-through decoration-[#A63E1B]/60">
+            <span className="jv-num text-[11.5px] text-[var(--jv-text-faint)] line-through decoration-[var(--jv-amber-ink)]/60">
               {ch.before}
             </span>
-            <ArrowRight className="h-3 w-3 shrink-0 text-[#E95D2C]" aria-hidden />
-            <span className="jv-num text-[11.5px] font-semibold text-[#B0CEE2]">{ch.after}</span>
+            <ArrowRight className="h-3 w-3 shrink-0 text-[var(--jv-amber-ink)]" aria-hidden />
+            <span className="jv-num text-[11.5px] font-semibold text-[var(--jv-ink)]">{ch.after}</span>
           </div>
         ))}
       </div>
@@ -110,7 +110,7 @@ function ContractCard({ msg }: { msg: AssistantMessage }) {
               description: "Piero Conti · 04/12/2026 17:00 · Aula 3. Promemoria Telegram inviato al tutor.",
             });
           }}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E95D2C] px-3 py-2 text-[12.5px] font-semibold text-white outline-none transition-colors hover:bg-[#f06a3a] focus-visible:ring-2 focus-visible:ring-[#E95D2C]/70"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg jv-btn-primary px-3 py-2 text-[12.5px] font-semibold outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60 focus-visible:ring-offset-1"
         >
           <BadgeCheck className="h-4 w-4" aria-hidden /> Conferma
         </motion.button>
@@ -122,7 +122,7 @@ function ContractCard({ msg }: { msg: AssistantMessage }) {
             setState("cancelled");
             toast({ title: "Azione annullata", description: "Nessuna modifica è stata applicata." });
           }}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--jv-border-strong)] bg-transparent px-3 py-2 text-[12.5px] font-semibold text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--jv-border-strong)] bg-transparent px-3 py-2 text-[12.5px] font-semibold text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[var(--jv-cobalt)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70"
         >
           <Ban className="h-4 w-4" aria-hidden /> Annulla
         </motion.button>
@@ -167,10 +167,10 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
         <div className="flex items-center gap-2.5">
           <img src="/core-mark.svg" alt="" width={30} height={30} className="rounded-md" />
           <div className="leading-tight">
-            <p className="font-display text-[13.5px] font-bold tracking-[0.16em] text-[#B0CEE2]">JARVIS</p>
+            <p className="font-display text-[13.5px] font-bold tracking-[0.16em] text-[var(--jv-ink)]">JARVIS</p>
             <p className="jv-label mt-0.5 flex items-center gap-1">
               Assistente
-              <span className="rounded bg-[var(--jv-orange-soft)] px-1 py-px !text-[8.5px] font-bold text-[#E95D2C]">
+              <span className="rounded bg-[var(--jv-ice-soft)] px-1 py-px !text-[8.5px] font-bold text-[var(--jv-cobalt)]">
                 Solo Titolare
               </span>
             </p>
@@ -183,10 +183,10 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
             aria-pressed={listening}
             aria-label={listening ? "Ferma l'ascolto vocale" : "Attiva l'ascolto vocale"}
             className={cn(
-              "rounded-lg p-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+              "rounded-lg p-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70",
               listening
-                ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]"
-                : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_18%,transparent)] hover:text-[#B0CEE2]",
+                ? "bg-[var(--jv-orange-soft)] text-[var(--jv-amber-ink)]"
+                : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_6%,transparent)] hover:text-[var(--jv-cobalt)]",
             )}
           >
             {listening ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
@@ -195,7 +195,7 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
             type="button"
             onClick={onClose}
             aria-label="Chiudi assistente"
-            className="rounded-lg p-2 text-[var(--jv-text-dim)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--jv-steel)_18%,transparent)] hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+            className="rounded-lg p-2 text-[var(--jv-text-dim)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_6%,transparent)] hover:text-[var(--jv-cobalt)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70"
           >
             <X className="h-4 w-4" />
           </button>
@@ -216,7 +216,7 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
             >
               {m.role === "user" ? (
                 <div className="max-w-[85%] rounded-xl rounded-br-sm border border-[color-mix(in_oklab,var(--jv-ice)_25%,transparent)] bg-[color-mix(in_oklab,var(--jv-ice)_9%,transparent)] px-3 py-2">
-                  <p className="text-[12.5px] leading-relaxed text-[#B0CEE2]">{m.text}</p>
+                  <p className="text-[12.5px] leading-relaxed text-[var(--jv-ink)]">{m.text}</p>
                   <p className="jv-label mt-1 text-right">{m.time}</p>
                 </div>
               ) : m.role === "contract" ? (
@@ -232,7 +232,7 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
                   )}
                   {m.fonte && (
                     <p className="jv-label mt-1.5 flex items-center gap-1 border-t border-[var(--jv-border)] pt-1.5">
-                      <Link2 className="h-3 w-3 text-[#45586C]" aria-hidden /> Fonte: {m.fonte}
+                      <Link2 className="h-3 w-3 text-[var(--jv-steel)]" aria-hidden /> Fonte: {m.fonte}
                     </p>
                   )}
                 </div>
@@ -259,7 +259,7 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => send(q)}
-              className="rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1 text-[11px] text-[var(--jv-text-dim)] outline-none transition-colors hover:border-[var(--jv-border-strong)] hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+              className="rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-2.5 py-1 text-[11px] text-[var(--jv-text-dim)] outline-none transition-colors hover:border-[var(--jv-border-strong)] hover:text-[var(--jv-cobalt)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70"
             >
               {q}
             </motion.button>
@@ -275,20 +275,20 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
         }}
         className="shrink-0 border-t border-[var(--jv-border)] p-3"
       >
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--jv-border-strong)] bg-[var(--jv-inset)] px-3 py-2 focus-within:border-[#B0CEE2]/60">
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--jv-border-strong)] bg-[var(--jv-inset)] px-3 py-2 focus-within:border-[var(--jv-cobalt)]/60">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Scrivi in italiano a JARVIS…"
             aria-label="Messaggio per l'assistente"
-            className="w-full bg-transparent text-[13px] text-[#B0CEE2] outline-none placeholder:text-[var(--jv-text-faint)]"
+            className="w-full bg-transparent text-[13px] text-[var(--jv-ink)] outline-none placeholder:text-[var(--jv-text-faint)]"
           />
           <motion.button
             type="submit"
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
             aria-label="Invia messaggio"
-            className="rounded-lg bg-[#E95D2C] p-1.5 text-white outline-none focus-visible:ring-2 focus-visible:ring-[#E95D2C]/70"
+            className="rounded-lg jv-btn-primary p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60"
           >
             <SendHorizontal className="h-4 w-4" />
           </motion.button>
@@ -321,7 +321,7 @@ export function AssistantDrawer({ open, onClose, listening, onToggleListening, i
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-[rgba(13,20,26,0.62)] backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 bg-[rgba(17,19,23,0.38)] backdrop-blur-[2px]"
             onClick={onClose}
             aria-hidden
           />

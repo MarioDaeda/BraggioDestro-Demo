@@ -2,19 +2,22 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Mic, MicOff } from "lucide-react";
+import { Waveform } from "./anime-primitives";
 
 /*
   ── Nucleo JARVIS ────────────────────────────────────────────────────────
-  Replica gli anelli concentrici dell'art direction (ruggine → arancio →
-  nucleo ghiaccio) come orb "arc reactor" dell'assistente. Gli anelli
+  Strumento di precisione: anelli concentrici cobalto metallico, strati
+  midnight e carbon, tacche argento spazzolato e nucleo perla/azzurro
+  ghiaccio. Un indicatore ambra segnala l'ascolto attivo. Gli anelli
   ruotano in senso alternato; in ascolto il nucleo pulsa ed emette onde.
   Tutte le animazioni rispettano prefers-reduced-motion.
 */
 
-const ICE = "#B0CEE2";
-const ORANGE = "#E95D2C";
-const RUST = "#A63E1B";
-const STEEL = "#45586C";
+const ICE = "#1D5CD6"; /* cobalto elettrico: tracce e onde */
+const AMBER = "#F59E0B";
+const COBALT = "#0B3B8C";
+const MIDNIGHT = "#051E4A";
+const SILVER = "#94A3B8";
 
 function Ticks({ count, radius, color, opacity }: { count: number; radius: number; color: string; opacity: number }) {
   /* Coordinate arrotondate: evita mismatch di hydration per il floating point
@@ -41,36 +44,6 @@ function Ticks({ count, radius, color, opacity }: { count: number; radius: numbe
         );
       })}
     </g>
-  );
-}
-
-function Waveform({ active }: { active: boolean }) {
-  const bars = 16;
-  return (
-    <div aria-hidden className="flex h-6 items-center justify-center gap-[3px]">
-      {Array.from({ length: bars }).map((_, i) => (
-        <motion.span
-          key={i}
-          className="w-[2.5px] rounded-full"
-          style={{ background: i % 3 === 0 ? ORANGE : ICE }}
-          animate={
-            active
-              ? { height: [5, 10 + ((i * 7) % 14), 5], opacity: [0.5, 1, 0.5] }
-              : { height: 5, opacity: 0.35 }
-          }
-          transition={
-            active
-              ? {
-                  duration: 0.9 + ((i % 5) * 0.12),
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: i * 0.05,
-                }
-              : { duration: 0.3 }
-          }
-        />
-      ))}
-    </div>
   );
 }
 
@@ -113,7 +86,7 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
               ? "Ferma l'ascolto dell'assistente JARVIS"
               : "Attiva l'ascolto vocale dell'assistente JARVIS"
           }
-          className="group relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#B0CEE2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A2730]"
+          className="group relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--jv-bg)]"
           style={{ width: size, height: size }}
         >
           <motion.svg
@@ -125,9 +98,9 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
           >
             <defs>
               <radialGradient id="jv-core-fill" cx="50%" cy="42%" r="65%">
-                <stop offset="0%" stopColor="#E7F2FA" />
-                <stop offset="55%" stopColor={ICE} />
-                <stop offset="100%" stopColor="#5E7E99" />
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="58%" stopColor="#DCE8FA" />
+                <stop offset="100%" stopColor="#8FB0EA" />
               </radialGradient>
               <filter id="jv-blur" x="-60%" y="-60%" width="220%" height="220%">
                 <feGaussianBlur stdDeviation="6" />
@@ -135,7 +108,7 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
             </defs>
 
             {/* anello esterno — ruggine, tratto segmentato */}
-            <circle cx="120" cy="120" r="112" fill="none" stroke={RUST} strokeOpacity="0.16" strokeWidth="7" />
+            <circle cx="120" cy="120" r="112" fill="none" stroke={COBALT} strokeOpacity="0.16" strokeWidth="7" />
             <motion.g
               style={{ originX: "120px", originY: "120px" }}
               animate={{ rotate: 360 }}
@@ -146,7 +119,7 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
                 cy="120"
                 r="112"
                 fill="none"
-                stroke={RUST}
+                stroke={COBALT}
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeDasharray="70 26"
@@ -157,7 +130,7 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
                 cy="120"
                 r="112"
                 fill="none"
-                stroke={RUST}
+                stroke={COBALT}
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeDasharray="10 86"
@@ -167,7 +140,7 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
             </motion.g>
 
             {/* anello medio — arancio, contro-rotazione */}
-            <circle cx="120" cy="120" r="93" fill="none" stroke={ORANGE} strokeOpacity="0.14" strokeWidth="10" />
+            <circle cx="120" cy="120" r="93" fill="none" stroke={ICE} strokeOpacity="0.14" strokeWidth="10" />
             <motion.g
               style={{ originX: "120px", originY: "120px" }}
               animate={{ rotate: -360 }}
@@ -178,7 +151,7 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
                 cy="120"
                 r="93"
                 fill="none"
-                stroke={ORANGE}
+                stroke={ICE}
                 strokeWidth="10"
                 strokeLinecap="round"
                 strokeDasharray="150 96"
@@ -187,13 +160,13 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
             </motion.g>
 
             {/* tacche strutturali + anello acciaio */}
-            <circle cx="120" cy="120" r="74" fill="none" stroke={STEEL} strokeOpacity="0.6" strokeWidth="1" />
+            <circle cx="120" cy="120" r="74" fill="none" stroke={SILVER} strokeOpacity="0.6" strokeWidth="1" />
             <motion.g
               style={{ originX: "120px", originY: "120px" }}
               animate={{ rotate: 360 }}
               transition={spin(90)}
             >
-              <Ticks count={60} radius={74} color={ICE} opacity={0.28} />
+              <Ticks count={60} radius={74} color={SILVER} opacity={0.9} />
             </motion.g>
 
             {/* onde d'ascolto */}
@@ -228,13 +201,13 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
             >
               <circle cx="120" cy="120" r="48" fill={ICE} opacity="0.28" filter="url(#jv-blur)" />
               <circle cx="120" cy="120" r="44" fill="url(#jv-core-fill)" />
-              <circle cx="120" cy="120" r="44" fill="none" stroke={ICE} strokeWidth="1" strokeOpacity="0.9" />
+              <circle cx="120" cy="120" r="44" fill="none" stroke={COBALT} strokeWidth="1.2" strokeOpacity="0.85" />
               <motion.circle
                 cx="120"
                 cy="120"
                 r="30"
                 fill="none"
-                stroke="#1A2730"
+                stroke={MIDNIGHT}
                 strokeWidth="1.5"
                 strokeDasharray="6 8"
                 opacity="0.5"
@@ -242,12 +215,12 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
                 transition={spin(listening ? 8 : 18)}
                 style={{ originX: "120px", originY: "120px" }}
               />
-              <circle cx="120" cy="120" r="12" fill="#1A2730" opacity={listening ? 0.85 : 0.55} />
+              <circle cx="120" cy="120" r="12" fill={MIDNIGHT} opacity={listening ? 0.85 : 0.55} />
               <motion.circle
                 cx="120"
                 cy="120"
                 r={listening ? 6 : 5}
-                fill={listening ? ORANGE : ICE}
+                fill={listening ? AMBER : ICE}
                 animate={listening && !reduce ? { opacity: [1, 0.55, 1] } : { opacity: 1 }}
                 transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
               />
@@ -261,15 +234,15 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
               style={{
                 width: 40,
                 height: 40,
-                background: listening ? "rgba(233,93,44,0.18)" : "rgba(176,206,226,0.12)",
-                border: `1px solid ${listening ? "rgba(233,93,44,0.75)" : "rgba(176,206,226,0.5)"}`,
+                background: listening ? "rgba(245,158,11,0.16)" : "rgba(255,255,255,0.7)",
+                border: `1px solid ${listening ? "rgba(180,83,9,0.7)" : "rgba(11,59,140,0.45)"}`,
               }}
               whileHover={reduce ? undefined : { scale: 1.12 }}
             >
               {listening ? (
-                <Mic className="h-4 w-4 text-[#E95D2C]" aria-hidden />
+                <Mic className="h-4 w-4 text-[var(--jv-amber-ink)]" aria-hidden />
               ) : (
-                <MicOff className="h-4 w-4 text-[#B0CEE2]" aria-hidden />
+                <MicOff className="h-4 w-4 text-[var(--jv-cobalt)]" aria-hidden />
               )}
             </motion.span>
           </span>
@@ -280,15 +253,15 @@ export function JarvisCore({ listening, onToggle, compact = false }: JarvisCoreP
         <div className="flex items-center gap-2">
           <motion.span
             className="h-2 w-2 rounded-full"
-            style={{ background: listening ? ORANGE : ICE }}
+            style={{ background: listening ? AMBER : ICE }}
             animate={listening && !reduce ? { opacity: [1, 0.4, 1] } : { opacity: 0.8 }}
             transition={{ duration: 1.4, repeat: Infinity }}
           />
-          <span className="jv-label" style={{ color: listening ? ORANGE : "var(--jv-text-dim)" }}>
+          <span className="jv-label" style={{ color: listening ? "#B45309" : "var(--jv-text-dim)" }}>
             {listening ? "In ascolto · italiano" : "Pronto · tocca per parlare"}
           </span>
         </div>
-        <Waveform active={listening} />
+        <Waveform active={listening} accent={AMBER} base={ICE} />
       </div>
     </div>
   );

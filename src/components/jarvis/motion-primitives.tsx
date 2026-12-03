@@ -58,6 +58,27 @@ export function StaggerItem({
   );
 }
 
+/* ── Righe di elenco: entrata a cascata, uscita rapida, riordino fluido ─
+   Con il filtro dei perimetri le righe escono e le altre scorrono al loro
+   posto invece di scomparire di colpo. Va usato dentro <AnimatePresence
+   mode="popLayout"> con la <ul> in position: relative. */
+
+const LIST_EASE = [0.22, 1, 0.36, 1] as const;
+
+export function listItemMotion(index: number, from: "x" | "y" = "x") {
+  const delay = 0.12 + index * 0.07;
+  return {
+    layout: "position" as const,
+    initial: from === "x" ? { opacity: 0, x: 12 } : { opacity: 0, y: 10 },
+    animate: {
+      opacity: 1,
+      ...(from === "x" ? { x: 0 } : { y: 0 }),
+      transition: { delay, duration: 0.42, ease: LIST_EASE },
+    },
+    exit: { opacity: 0, scale: 0.97, transition: { duration: 0.18 } },
+  };
+}
+
 /* ── Contatore numerico con easing (doppia cornice, KPI, ring) ──────── */
 
 export function AnimatedNumber({

@@ -17,6 +17,12 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        cobalt:
+          "rounded-full border-transparent bg-[color-mix(in_oklab,var(--jv-cobalt)_9%,transparent)] text-[var(--jv-cobalt)]",
+        amber:
+          "rounded-full border-transparent bg-[var(--jv-orange-soft)] text-[var(--jv-amber-ink)]",
+        neutral:
+          "rounded-full border-transparent bg-[var(--jv-slate)] text-[var(--jv-text-dim)]",
       },
     },
     defaultVariants: {

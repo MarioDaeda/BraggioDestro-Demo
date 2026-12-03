@@ -1,67 +1,72 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Database, FileVideo, UploadCloud, Youtube } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { VIDEO_PIPELINE, type VideoJob } from "@/lib/jarvis/data";
 import { fmtNum, fmtPct } from "@/lib/jarvis/format";
 
+/* Le barre Radix partono da zero e crescono al valore dopo un ritardo. */
+function useGrowIn(value: number, delayMs: number) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), delayMs);
+    return () => clearTimeout(id);
+  }, [value, delayMs]);
+  return v;
+}
+
+const TRACK = "h-1.5 bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)]";
+
 const STAGE_META: Record<VideoJob["stage"], { label: string; color: string }> = {
-  trascrizione: { label: "Trascrizione locale", color: "#E95D2C" },
-  catalogazione: { label: "Catalogazione AI", color: "#B0CEE2" },
-  coda: { label: "In coda", color: "#45586C" },
-  pronto: { label: "Pronto", color: "#B0CEE2" },
+  trascrizione: { label: "Trascrizione locale", color: "#F59E0B" },
+  catalogazione: { label: "Catalogazione AI", color: "#1D5CD6" },
+  coda: { label: "In coda", color: "#94A3B8" },
+  pronto: { label: "Pronto", color: "#0B3B8C" },
 };
 
 function StorageBar({ used, total }: { used: number; total: number }) {
   const pct = Math.round((used / total) * 100);
+  const shown = useGrowIn(pct, 500);
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <p className="jv-label flex items-center gap-1.5">
-          <Database className="h-3.5 w-3.5" aria-hidden /> NAS · Registrazioni Zoom
+        <p className="jv-label">
+          Registrazioni Zoom sul NAS
         </p>
-        <p className="jv-num text-[12px] text-[#B0CEE2]">
+        <p className="jv-num text-[12px] text-[var(--jv-ink)]">
           {used.toLocaleString("it-IT", { minimumFractionDigits: 2 })} / {total} TB
         </p>
       </div>
-      <div
-        className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)]"
-        role="img"
+      <Progress
+        value={shown}
         aria-label={`Archivio al ${pct}% della capacità`}
-      >
-        <motion.div
-          className="h-full rounded-full bg-gradient-to-r from-[#45586C] via-[#B0CEE2] to-[#E95D2C]"
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 1.2, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        />
-      </div>
+        className={`mt-2 ${TRACK}`}
+        indicatorClassName="bg-gradient-to-r from-[var(--jv-cobalt-bright)] via-[var(--jv-cobalt)] to-[var(--jv-midnight)]"
+      />
     </div>
   );
 }
 
 function JobRow({ job, index }: { job: VideoJob; index: number }) {
   const meta = STAGE_META[job.stage];
+  const shown = useGrowIn(job.progress, 550 + index * 100);
   return (
     <motion.li
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.35 + index * 0.1, duration: 0.4 }}
-      className="flex items-center gap-3 rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2"
+      className="flex items-center gap-3 rounded-md bg-[var(--jv-inset)] px-3 py-2"
     >
-      <FileVideo className="h-4 w-4 shrink-0 text-[var(--jv-text-faint)]" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12.5px] font-medium text-[#B0CEE2]">{job.title}</p>
+        <p className="truncate text-[12.5px] font-medium text-[var(--jv-ink)]">{job.title}</p>
         <p className="jv-label mt-0.5 truncate">{job.meta}</p>
-        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)]">
-          <motion.div
-            className="h-full rounded-full"
-            style={{ background: meta.color }}
-            initial={{ width: 0 }}
-            animate={{ width: `${job.progress}%` }}
-            transition={{ duration: 1, delay: 0.55 + index * 0.1, ease: [0.22, 1, 0.36, 1] }}
-          />
-        </div>
+        <Progress
+          value={shown}
+          aria-label={`${job.title}: ${job.progress}%`}
+          className="mt-1.5 h-1 bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)]"
+          indicatorStyle={{ background: meta.color }}
+        />
       </div>
       <span
         className="jv-num shrink-0 text-[11px]"
@@ -82,19 +87,19 @@ function JobRow({ job, index }: { job: VideoJob; index: number }) {
 export function VideoWidget() {
   const vp = VIDEO_PIPELINE;
   const catalogPct = Math.round((vp.catalogati / vp.totaleVideo) * 100);
+  const catalogShown = useGrowIn(catalogPct, 650);
 
   return (
     <section
       aria-label="Pipeline video: archivio NAS, trascrizioni e pubblicazioni YouTube"
-      className="jv-panel jv-corners p-5"
+      className="jv-section"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--jv-text-dim)]">
-          <UploadCloud className="h-4 w-4 text-[#E95D2C]" aria-hidden />
-          Pipeline video · NAS locale
+        <h2 className="font-display text-[15px] font-semibold tracking-tight text-[var(--jv-ink)]">
+          Pipeline video sul NAS
         </h2>
         <p className="jv-label">
-          {fmtNum(vp.completatiOggi)} completati oggi · {vp.inElaborazione} in elaborazione · {vp.inCoda} in coda
+          {fmtNum(vp.completatiOggi)} completati oggi, {vp.inElaborazione} in elaborazione, {vp.inCoda} in coda
         </p>
       </div>
 
@@ -106,41 +111,34 @@ export function VideoWidget() {
           <div>
             <div className="flex items-baseline justify-between">
               <p className="jv-label">Catalogazione AI</p>
-              <p className="jv-num text-[12px] text-[#B0CEE2]">
+              <p className="jv-num text-[12px] text-[var(--jv-ink)]">
                 {fmtNum(vp.catalogati)} / {fmtNum(vp.totaleVideo)} video
               </p>
             </div>
-            <div
-              className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)]"
-              role="img"
+            <Progress
+              value={catalogShown}
               aria-label={`Catalogati il ${catalogPct}% dei video`}
-            >
-              <motion.div
-                className="h-full rounded-full bg-[#B0CEE2]"
-                initial={{ width: 0 }}
-                animate={{ width: `${catalogPct}%` }}
-                transition={{ duration: 1.2, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
+              className={`mt-2 ${TRACK}`}
+              indicatorClassName="bg-[var(--jv-cobalt)]"
+            />
           </div>
 
           {/* Coda pubblicazione YouTube (conferma manuale del Titolare — D-07) */}
           <button
             type="button"
-            className="flex items-center justify-between rounded-lg border border-[color-mix(in_oklab,var(--jv-orange)_45%,transparent)] bg-[var(--jv-orange-soft)] px-3.5 py-3 text-left outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--jv-orange)_22%,transparent)] focus-visible:ring-2 focus-visible:ring-[#E95D2C]/70"
+            className="flex items-center justify-between gap-3 border-l-2 border-[var(--jv-amber)] py-1 pl-3.5 pr-1 text-left outline-none transition-colors hover:bg-[var(--jv-orange-soft)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60"
           >
             <span className="flex items-center gap-2.5">
-              <Youtube className="h-4.5 w-4.5 text-[#E95D2C]" aria-hidden />
-              <span>
-                <span className="block text-[13px] font-semibold text-[#E95D2C]">
+                            <span>
+                <span className="block text-[13px] font-semibold text-[var(--jv-amber-ink)]">
                   {vp.youtubeInAttesa} video pronti per YouTube
                 </span>
-                <span className="jv-label mt-0.5">Titolo, descrizione e capitoli preparati · serve conferma</span>
+                <span className="jv-label mt-0.5">Titolo, descrizione e capitoli sono pronti. Serve la tua conferma.</span>
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end leading-tight">
-              <span className="jv-num text-[15px] font-bold text-[#E95D2C]">{fmtNum(vp.youtubeMese)}</span>
-              <span className="jv-label">pubblicati</span>
+              <span className="jv-num text-[15px] font-bold text-[var(--jv-amber-ink)]">{fmtNum(vp.youtubeMese)}</span>
+              <span className="jv-label">pubblicati nel mese</span>
             </span>
           </button>
         </div>

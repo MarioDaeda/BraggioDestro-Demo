@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { TopBar } from "@/components/jarvis/topbar";
 import { Sidebar, MobileSidebar } from "@/components/jarvis/sidebar";
 import { OrbitalNav } from "@/components/jarvis/orbital-nav";
@@ -37,15 +38,6 @@ function useIsWide() {
     return () => mq.removeEventListener("change", update);
   }, []);
   return isWide;
-}
-
-function StatusBar() {
-  return (
-    <footer className="z-30 flex h-8 shrink-0 items-center justify-center gap-2 border-t border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-bg)_88%,var(--jv-steel)_12%)] px-4">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#B0CEE2]" aria-hidden />
-      <span className="jv-label">Sistema operativo</span>
-    </footer>
-  );
 }
 
 export default function JarvisHome() {
@@ -113,11 +105,15 @@ export default function JarvisHome() {
     (activeIsSub || (activeSection ? activeSection.subs.length === 0 : false));
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#1A2730] text-[#B0CEE2]">
+    /* reducedMotion="user": con prefers-reduced-motion Motion tiene solo
+       opacità e colore e salta spostamenti, scale e rotazioni ovunque. */
+    <MotionConfig reducedMotion="user">
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--jv-bg)] text-[var(--jv-ink)]">
       <TopBar
         onOpenPalette={() => setPaletteOpen(true)}
         onOpenMenu={() => setMobileNavOpen(true)}
       />
+      <div className="jv-stripe" style={{ ["--u" as string]: "0.3px" }} aria-hidden />
 
       <div className="flex min-h-0 flex-1">
         <Sidebar active={activeNav} onSelect={navigate} />
@@ -151,7 +147,8 @@ export default function JarvisHome() {
                 exit={{ opacity: 0, scale: 0.97, y: 14, filter: "blur(6px)" }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="pointer-events-auto mx-auto flex max-h-[calc(100%-7rem)] w-full max-w-[880px] flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--jv-border)] bg-[color-mix(in_oklab,#1A2730_86%,transparent)] p-3 shadow-[0_24px_80px_rgba(10,16,22,0.5)] backdrop-blur-md md:p-4">
+                <div className="pointer-events-auto mx-auto flex max-h-[calc(100%-7rem)] w-full max-w-[880px] flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-surface)_92%,transparent)] p-3 shadow-[0_24px_80px_rgba(15,23,42,0.16)] backdrop-blur-md md:p-4">
+                  <div className="jv-stripe -mx-3 -mt-3 md:-mx-4 md:-mt-4" style={{ ["--u" as string]: "0.36px" }} aria-hidden />
                   <SectionHeader id={activeNav} onClose={() => setActiveNav("home")} />
                   {/* Macro aree sempre raggiungibili + filtro tag perimetri */}
                   <SectionToolbar
@@ -160,11 +157,11 @@ export default function JarvisHome() {
                     tags={activeTags}
                     onTagsChange={setActiveTags}
                   />
-                  <div className="min-h-0 flex-1 overflow-y-auto pb-1 pr-0.5">
-                    <div className="grid grid-cols-12 gap-4">
+                  <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:max-h-[inherit]">
+                    <div className="grid grid-cols-12 gap-4 pb-1 pr-3">
                       <SectionContent id={activeNav} tags={activeTags} onNavigate={navigate} />
                     </div>
-                  </div>
+                  </ScrollArea>
                 </div>
               </motion.div>
             )}
@@ -181,8 +178,6 @@ export default function JarvisHome() {
         />
       </div>
 
-      <StatusBar />
-
       <MobileSidebar
         open={mobileNavOpen}
         onOpenChange={setMobileNavOpen}
@@ -191,5 +186,6 @@ export default function JarvisHome() {
       />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onNavigate={navigate} />
     </div>
+    </MotionConfig>
   );
 }

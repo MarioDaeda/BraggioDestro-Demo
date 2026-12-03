@@ -1,29 +1,23 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Check, FolderKanban, LayoutDashboard, Users, Video, Wallet, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ALL_TAG_IDS, NAV_TREE, PERIMETER_TAGS, type TagId } from "@/lib/jarvis/data";
-import { cn } from "@/lib/utils";
 
 /*
-  Toolbar della scheda HUD (visibile a sezione aperta):
-  · a sinistra le 4 MACRO AREE sempre raggiungibili — il modello di
-    navigazione richiesto: cliccando un'altra area si apre la sua
-    vista, ricliccando quella attiva si torna alle sole 4 macro aree
-    (nucleo). Il toggle vive in page.tsx.
-  · a destra i TAG dei perimetri (LBC, Genio, P.IVA, Privato): ogni
-    informazione è etichettata; la visione d'insieme è la somma dei
-    tag attivi, il filtro ne mostra solo alcuni (modello Notion).
+  Barra della scheda HUD, su una sola riga, costruita su shadcn/ui e Radix:
+  · Tabs (Radix) per le macro aree. Cliccare un'altra area apre la sua
+    vista, ricliccare quella attiva torna alle 4 aree: Radix non emette
+    onValueChange sul tab già attivo, quindi il toggle sta nell'onClick
+    e vive in page.tsx.
+  · ToggleGroup multiplo (Radix) per i perimetri LBC, Genio, P.IVA,
+    Privato. La visione d'insieme è la somma dei perimetri attivi.
 */
 
-const MACRO_ICONS: Record<string, LucideIcon> = {
-  soldi: Wallet,
-  ufficio: Users,
-  riunioni: Video,
-  progetti: FolderKanban,
-};
-
-/* ── Barra macro aree ───────────────────────────────────────────────── */
+/* ── Aree ───────────────────────────────────────────────────────────── */
 
 export function MacroBar({
   active,
@@ -32,71 +26,46 @@ export function MacroBar({
   active: string;
   onNavigate: (id: string) => void;
 }) {
+  const items = [
+    { id: "home", label: "Nucleo", short: "4 aree", subs: [] as { id: string }[] },
+    ...NAV_TREE.map((s) => ({ id: s.id, label: s.label, short: s.label.split(" ")[0], subs: s.subs })),
+  ];
+  const current = items.find((s) => s.id === active || s.subs.some((sub) => sub.id === active))?.id ?? "home";
+
   return (
-    <nav aria-label="Macro aree" className="flex flex-wrap items-center gap-1.5">
-      <span className="jv-label mr-1 hidden sm:inline">Aree</span>
-      <button
-        type="button"
-        onClick={() => onNavigate("home")}
-        aria-current={active === "home" ? "true" : undefined}
-        className={cn(
-          "flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11.5px] font-medium outline-none transition-colors duration-200",
-          "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
-          active === "home"
-            ? "border-[#E95D2C]/90 bg-[#1A2730] text-[#E95D2C]"
-            : "border-[var(--jv-border)] bg-[var(--jv-inset)] text-[var(--jv-text-dim)] hover:border-[#B0CEE2]/50 hover:text-[#B0CEE2]",
-        )}
-      >
-        <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden md:inline">Nucleo</span>
-        <span className="md:hidden">4 aree</span>
-      </button>
-      {NAV_TREE.map((s) => {
-        const Icon = MACRO_ICONS[s.id] ?? LayoutDashboard;
-        const isActive = active === s.id;
-        const childActive = !isActive && s.subs.some((sub) => sub.id === active);
-        return (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => onNavigate(s.id)}
-            aria-current={isActive ? "true" : undefined}
-            title={isActive ? "Riclicca per tornare alle 4 macro aree" : s.label}
-            className={cn(
-              "relative flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11.5px] font-semibold outline-none transition-colors duration-200",
-              "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
-              isActive
-                ? "border-[#E95D2C]/90 bg-[#1A2730] text-[#E95D2C]"
-                : childActive
-                  ? "border-[#B0CEE2]/60 bg-[#1A2730] text-[#B0CEE2]"
-                  : "border-[var(--jv-border)] bg-[var(--jv-inset)] text-[var(--jv-text-dim)] hover:border-[#B0CEE2]/50 hover:text-[#B0CEE2]",
-            )}
-          >
-            {isActive && (
-              <motion.span
-                layoutId="macro-active-dot"
-                className="absolute -inset-px rounded-full border border-[#E95D2C]/70"
-                transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                aria-hidden
-              />
-            )}
-            <Icon className="h-3.5 w-3.5" aria-hidden />
-            <span className="hidden sm:inline">{s.label}</span>
-            <span className="sm:hidden">{s.label.split(" ")[0]}</span>
-          </button>
-        );
-      })}
-    </nav>
+    <Tabs value={current} aria-label="Aree">
+      <TabsList className="h-auto w-fit flex-wrap justify-start gap-x-5 gap-y-0 rounded-none bg-transparent p-0">
+        {items.map((s) => (
+          <Tooltip key={s.id}>
+            <TooltipTrigger asChild>
+              <TabsTrigger
+                value={s.id}
+                onClick={() => onNavigate(s.id)}
+                className="relative h-auto flex-none rounded-none border-0 bg-transparent px-0 py-1.5 text-[13px] font-medium text-[var(--jv-text-dim)] shadow-none transition-colors hover:text-[var(--jv-ink)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60 data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[var(--jv-cobalt)] data-[state=active]:shadow-none"
+              >
+                <span className="hidden sm:inline">{s.label}</span>
+                <span className="sm:hidden">{s.short}</span>
+                {current === s.id && (
+                  <motion.span
+                    layoutId="area-underline"
+                    className="absolute inset-x-0 -bottom-px h-[2px] bg-[var(--jv-cobalt)]"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    aria-hidden
+                  />
+                )}
+              </TabsTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {current === s.id && s.id !== "home" ? "Riclicca per tornare alle 4 aree" : s.label}
+            </TooltipContent>
+          </Tooltip>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }
 
-/* ── Filtro tag perimetri ───────────────────────────────────────────── */
-
-function tagChipClasses(state: "active" | "inactive") {
-  return state === "active"
-    ? "border-[#B0CEE2]/70 bg-[color-mix(in_oklab,var(--jv-ice)_14%,#1A2730)] text-[#B0CEE2]"
-    : "border-[var(--jv-border)] bg-[var(--jv-inset)] text-[var(--jv-text-faint)] hover:border-[#B0CEE2]/40 hover:text-[var(--jv-text-dim)]";
-}
+/* ── Filtro perimetri ───────────────────────────────────────────────── */
 
 export function TagFilterBar({
   active,
@@ -106,59 +75,55 @@ export function TagFilterBar({
   onChange: (tags: TagId[]) => void;
 }) {
   const allOn = ALL_TAG_IDS.every((t) => active.includes(t));
-  const toggle = (id: TagId) => {
-    if (active.includes(id)) {
-      /* Mai zero tag attivi: l'ultimo attivo selezionato ripristina l'insieme. */
-      const next = active.filter((t) => t !== id);
-      onChange(next.length === 0 ? ALL_TAG_IDS : next);
-      return;
-    }
-    onChange([...active, id]);
-  };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtro perimetri">
-      <span
-        className={cn(
-          "jv-label flex items-center gap-1.5 rounded-full border px-2.5 py-1.5",
-          allOn
-            ? "border-[#E95D2C]/60 bg-[var(--jv-orange-soft)] !text-[#E95D2C]"
-            : "border-[var(--jv-border)] bg-[var(--jv-inset)]",
-        )}
-        title={
-          allOn
-            ? "Visione d'insieme: tutti i perimetri combinati"
-            : "Filtro attivo: solo i perimetri selezionati"
-        }
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        onClick={() => onChange(ALL_TAG_IDS)}
+        disabled={allOn}
+        className="h-auto p-0 py-1 text-[12px] font-medium text-[var(--jv-cobalt)] underline decoration-[var(--jv-cobalt)]/40 underline-offset-4 hover:decoration-[var(--jv-cobalt)] disabled:opacity-100 data-[all=true]:font-semibold data-[all=true]:text-[var(--jv-ink)] data-[all=true]:no-underline"
+        data-all={allOn}
       >
-        {allOn ? "Insieme" : "Filtro"}
-      </span>
-      {PERIMETER_TAGS.map((tag) => {
-        const on = active.includes(tag.id);
-        return (
-          <button
-            key={tag.id}
-            type="button"
-            onClick={() => toggle(tag.id)}
-            aria-pressed={on}
-            title={tag.label}
-            className={cn(
-              "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11.5px] font-medium outline-none transition-colors duration-200",
-              "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
-              tagChipClasses(on ? "active" : "inactive"),
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: tag.color }} aria-hidden />
-            <span>{tag.short}</span>
-            {on && <Check className="h-3 w-3 text-[#E95D2C]" aria-hidden />}
-          </button>
-        );
-      })}
+        Tutti i perimetri
+      </Button>
+      <ToggleGroup
+        type="multiple"
+        value={active}
+        onValueChange={(next) => {
+          /* Mai zero perimetri attivi: togliere l'ultimo ripristina l'insieme. */
+          onChange(next.length === 0 ? ALL_TAG_IDS : (next as TagId[]));
+        }}
+        aria-label="Filtro perimetri"
+        className="flex-wrap gap-x-1"
+      >
+        {PERIMETER_TAGS.map((tag) => (
+          <Tooltip key={tag.id}>
+            <TooltipTrigger asChild>
+              <ToggleGroupItem
+                value={tag.id}
+                aria-label={tag.label}
+                className="group/tag h-auto flex-none gap-1.5 rounded-md px-2 py-1 text-[12px] font-normal text-[var(--jv-text-faint)] hover:bg-transparent hover:text-[var(--jv-text-dim)] data-[state=on]:bg-transparent data-[state=on]:font-medium data-[state=on]:text-[var(--jv-ink)]"
+              >
+                <span
+                  className="h-2 w-2 rounded-full border transition-colors group-data-[state=off]/tag:!bg-transparent"
+                  style={{ borderColor: tag.color, background: tag.color }}
+                  aria-hidden
+                />
+                {tag.short}
+              </ToggleGroupItem>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{tag.label}</TooltipContent>
+          </Tooltip>
+        ))}
+      </ToggleGroup>
     </div>
   );
 }
 
-/* ── Riga unica: macro aree + filtro tag ────────────────────────────── */
+/* ── Riga unica: aree e filtro ──────────────────────────────────────── */
 
 export function SectionToolbar({
   active,
@@ -176,7 +141,7 @@ export function SectionToolbar({
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-1"
+      className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-[var(--jv-border)]"
     >
       <MacroBar active={active} onNavigate={onNavigate} />
       <TagFilterBar active={tags} onChange={onTagsChange} />

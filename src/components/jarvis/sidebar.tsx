@@ -5,8 +5,8 @@ import { useState } from "react";
 import {
   Banknote,
   CalendarClock,
-  ChevronsLeft,
-  ChevronsRight,
+  Pin,
+  PinOff,
   Film,
   FolderKanban,
   LayoutDashboard,
@@ -21,6 +21,8 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sheet,
   SheetContent,
@@ -57,7 +59,7 @@ export interface SidebarProps {
 
 function badgeClasses(tone?: string) {
   return tone === "attenzione"
-    ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]"
+    ? "bg-[var(--jv-orange-soft)] text-[var(--jv-amber-ink)]"
     : "bg-[color-mix(in_oklab,var(--jv-steel)_35%,transparent)] text-[var(--jv-text-dim)]";
 }
 
@@ -65,8 +67,35 @@ function badgeClasses(tone?: string) {
    Gerarchia visiva: sezioni principali a livello 1, sottocategorie
    indentate a livello 2 (l'equivalente testuale dell'anello interno
    dell'ellisse). Animazione larghezza con Motion (236px ↔ 68px). */
+
+/* Etichetta al passaggio del mouse: shadcn Tooltip (Radix). Con show=false
+   rende solo il figlio, così la barra estesa non ha tooltip ridondanti. */
+function Tip({
+  label,
+  show = true,
+  side = "right",
+  children,
+}: {
+  label: string;
+  show?: boolean;
+  side?: "top" | "right" | "bottom" | "left";
+  children: React.ReactElement;
+}) {
+  if (!show) return children;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side}>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function Sidebar({ active, onSelect }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  /* Scorrimento: al passaggio del mouse la barra si apre e si richiude da
+     sola. Il bottone la fissa aperta; ricliccandolo torna a scorrere. */
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const collapsed = !pinned && !hovered;
 
   const renderMain = (section: { id: string; label: string; subs: NavItem[] }) => {
     const Icon = SECTION_ICONS[section.id] ?? LayoutDashboard;
@@ -74,24 +103,25 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
     const childActive = section.subs.some((s) => s.id === active);
     return (
       <li key={section.id}>
+        <Tip show={collapsed} label={section.label} side="right">
         <button
           type="button"
           onClick={() => onSelect(section.id)}
           aria-current={isActive ? "page" : undefined}
-          title={collapsed ? section.label : undefined}
           className={cn(
             "group relative flex w-full items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors duration-200",
             collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
-            "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+            "focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70",
             isActive || childActive
-              ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
-              : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+              ? "bg-[color-mix(in_oklab,var(--jv-cobalt)_8%,transparent)] text-[var(--jv-cobalt)]"
+              : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_5%,transparent)] hover:text-[var(--jv-cobalt)]",
           )}
         >
           {(isActive || childActive) && (
             <motion.span
               layoutId="nav-active-rail"
-              className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#E95D2C]"
+              className="jv-stripe-v absolute -left-0.5 top-1/2 -translate-y-1/2 rounded-[1px]"
+              style={{ ["--u" as string]: "0.6px", height: 22 }}
               transition={{ type: "spring", stiffness: 480, damping: 34 }}
             />
           )}
@@ -103,6 +133,7 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
             <span className="jv-num text-[10px] text-[var(--jv-text-faint)]">{section.subs.length}</span>
           )}
         </button>
+        </Tip>
 
         {/* Sottocategorie indentate (visibili da barra estesa) */}
         {!collapsed && section.subs.length > 0 && (
@@ -118,14 +149,14 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
                     aria-current={isSubActive ? "page" : undefined}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] outline-none transition-colors duration-200",
-                      "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+                      "focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70",
                       isSubActive
-                        ? "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[#B0CEE2]"
-                        : "text-[var(--jv-text-faint)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_14%,transparent)] hover:text-[#B0CEE2]",
+                        ? "bg-[color-mix(in_oklab,var(--jv-cobalt)_8%,transparent)] text-[var(--jv-cobalt)]"
+                        : "text-[var(--jv-text-faint)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_5%,transparent)] hover:text-[var(--jv-cobalt)]",
                     )}
                   >
                     <SubIcon
-                      className={cn("h-3.5 w-3.5 shrink-0", isSubActive && "text-[#E95D2C]")}
+                      className={cn("h-3.5 w-3.5 shrink-0", isSubActive && "text-[var(--jv-cobalt)]")}
                       aria-hidden
                     />
                     <span className="flex-1 whitespace-nowrap text-left">{sub.label}</span>
@@ -152,6 +183,8 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
       className="hidden shrink-0 flex-col overflow-hidden border-r border-[var(--jv-border)] bg-[var(--sidebar)] md:flex"
       aria-label="Navigazione principale"
       data-collapsed={collapsed}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
       {/* Marca + toggle compattazione */}
       <div
@@ -175,37 +208,29 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
             transition={{ duration: 0.25, delay: 0.08 }}
             className="min-w-0 leading-tight"
           >
-            <p className="font-display text-[15px] font-bold tracking-[0.22em] text-[#B0CEE2]">JARVIS</p>
+            <p className="font-display text-[15px] font-bold tracking-[0.22em] text-[var(--jv-ink)]">JARVIS</p>
             <p className="jv-label mt-0.5 whitespace-nowrap">Piattaforma di controllo</p>
           </motion.div>
         )}
         {!collapsed && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            aria-label="Compatta la barra laterale"
-            title="Compatta la barra laterale"
-            className="ml-auto shrink-0 rounded-md p-1.5 text-[var(--jv-text-faint)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--jv-steel)_20%,transparent)] hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
-          >
-            <ChevronsLeft className="h-4 w-4" aria-hidden />
-          </button>
+          <Tip label={pinned ? "Sblocca: la barra torna a scorrere" : "Fissa la barra aperta"} side="right">
+            <button
+              type="button"
+              onClick={() => setPinned((v) => !v)}
+              aria-pressed={pinned}
+              aria-label={pinned ? "Sblocca la barra laterale" : "Fissa la barra laterale"}
+              className={cn(
+                "ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60",
+                pinned
+                  ? "jv-btn-primary border-[var(--jv-midnight)]"
+                  : "border-[var(--jv-chrome)] bg-[var(--jv-surface)] text-[var(--jv-text-dim)] shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:border-[var(--jv-cobalt)]/60 hover:text-[var(--jv-cobalt)]",
+              )}
+            >
+              {pinned ? <PinOff className="h-3.5 w-3.5" aria-hidden /> : <Pin className="h-3.5 w-3.5" aria-hidden />}
+            </button>
+          </Tip>
         )}
       </div>
-
-      {/* Pulsante di espansione (visibile solo da compatti) */}
-      {collapsed && (
-        <div className="flex justify-center pt-3">
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            aria-label="Espandi la barra laterale"
-            title="Espandi la barra laterale"
-            className="rounded-md p-1.5 text-[var(--jv-text-faint)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--jv-steel)_20%,transparent)] hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
-          >
-            <ChevronsRight className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-      )}
 
       {/* Navigazione: sezioni + sottocategorie indentate */}
       <motion.nav
@@ -216,30 +241,32 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
       >
         <motion.ul variants={staggerItem} className="space-y-0.5">
           <li>
+            <Tip show={collapsed} label="Nucleo">
             <button
               type="button"
               onClick={() => onSelect("home")}
               aria-current={active === "home" ? "page" : undefined}
-              title={collapsed ? "Nucleo" : undefined}
               className={cn(
                 "group relative flex w-full items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors duration-200",
                 collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2",
-                "focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70",
+                "focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70",
                 active === "home"
-                  ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
-                  : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+                  ? "bg-[color-mix(in_oklab,var(--jv-cobalt)_8%,transparent)] text-[var(--jv-cobalt)]"
+                  : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_5%,transparent)] hover:text-[var(--jv-cobalt)]",
               )}
             >
               {active === "home" && (
                 <motion.span
-                  layoutId="nav-active-rail"
-                  className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#E95D2C]"
+              layoutId="nav-active-rail"
+              className="jv-stripe-v absolute -left-0.5 top-1/2 -translate-y-1/2 rounded-[1px]"
+              style={{ ["--u" as string]: "0.6px", height: 22 }}
                   transition={{ type: "spring", stiffness: 480, damping: 34 }}
                 />
               )}
               <LayoutDashboard className="h-[17px] w-[17px] shrink-0" />
               {!collapsed && <span className="flex-1 whitespace-nowrap text-left font-medium">Nucleo</span>}
             </button>
+            </Tip>
           </li>
           {NAV_TREE.map(renderMain)}
         </motion.ul>
@@ -248,28 +275,27 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
       {/* Utente e ruolo (Owner: accesso totale, Sezione 2.2 SRS) */}
       <div className={cn("border-t border-[var(--jv-border)] p-3", collapsed && "px-2")}>
         {collapsed ? (
-          <div
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--jv-ice)_18%,transparent)] font-display text-[13px] font-bold text-[#B0CEE2]"
-            title="Mario Rossi · Titolare · Owner"
-          >
-            MR
-          </div>
+          <Tip label="Luca Braggion, Titolare">
+            <Avatar className="mx-auto h-9 w-9">
+              <AvatarFallback className="bg-[color-mix(in_oklab,var(--jv-cobalt)_10%,transparent)] font-display text-[13px] font-bold text-[var(--jv-cobalt)]">LB</AvatarFallback>
+            </Avatar>
+          </Tip>
         ) : (
           <>
-            <div className="jv-corners relative flex items-center gap-3 rounded-md border border-[var(--jv-border)] bg-[var(--jv-inset)] px-3 py-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--jv-ice)_18%,transparent)] font-display text-[13px] font-bold text-[#B0CEE2]">
-                MR
-              </div>
+            <div className="relative flex items-center gap-3 rounded-md bg-[var(--jv-inset)] px-3 py-2.5">
+              <Avatar className="h-9 w-9 shrink-0">
+                <AvatarFallback className="bg-[color-mix(in_oklab,var(--jv-cobalt)_10%,transparent)] font-display text-[13px] font-bold text-[var(--jv-cobalt)]">LB</AvatarFallback>
+              </Avatar>
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-[13px] font-medium text-[#B0CEE2]">Mario Rossi</p>
+                <p className="truncate text-[13px] font-medium text-[var(--jv-ink)]">Luca Braggion</p>
                 <p className="jv-label mt-0.5 flex items-center gap-1 whitespace-nowrap">
-                  <ShieldCheck className="h-3 w-3 shrink-0 text-[#E95D2C]" aria-hidden />
-                  Titolare · Owner
+                  <ShieldCheck className="h-3 w-3 shrink-0 text-[var(--jv-amber-ink)]" aria-hidden />
+                  Titolare
                 </p>
               </div>
             </div>
             <p className="jv-label mt-2 px-1 leading-relaxed">
-              Dati su hardware cliente · Nessuna porta aperta
+              I dati restano su hardware del cliente, nessuna porta aperta
             </p>
           </>
         )}
@@ -296,7 +322,7 @@ export function MobileSidebar({
       <SheetContent side="left" className="w-[280px] border-[var(--jv-border)] bg-[var(--sidebar)] p-0">
         <SheetHeader className="flex flex-row items-center gap-3 border-b border-[var(--jv-border)] px-5 pb-4 pt-5">
           <img src="/core-mark.svg" alt="" width={34} height={34} className="rounded-lg" />
-          <SheetTitle className="font-display text-[15px] font-bold tracking-[0.22em] text-[#B0CEE2]">
+          <SheetTitle className="font-display text-[15px] font-bold tracking-[0.22em] text-[var(--jv-ink)]">
             JARVIS
           </SheetTitle>
           <SheetDescription className="sr-only">Navigazione principale</SheetDescription>
@@ -314,8 +340,8 @@ export function MobileSidebar({
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] outline-none transition-colors",
                   active === "home"
-                    ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
-                    : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+                    ? "bg-[color-mix(in_oklab,var(--jv-cobalt)_8%,transparent)] text-[var(--jv-cobalt)]"
+                    : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_5%,transparent)] hover:text-[var(--jv-cobalt)]",
                 )}
               >
                 <LayoutDashboard className="h-[17px] w-[17px] shrink-0" />
@@ -338,8 +364,8 @@ export function MobileSidebar({
                     className={cn(
                       "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] outline-none transition-colors",
                       isActive || childActive
-                        ? "bg-[color-mix(in_oklab,var(--jv-steel)_28%,transparent)] text-[#B0CEE2]"
-                        : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_16%,transparent)] hover:text-[#B0CEE2]",
+                        ? "bg-[color-mix(in_oklab,var(--jv-cobalt)_8%,transparent)] text-[var(--jv-cobalt)]"
+                        : "text-[var(--jv-text-dim)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_5%,transparent)] hover:text-[var(--jv-cobalt)]",
                     )}
                   >
                     <Icon className="h-[17px] w-[17px] shrink-0" />
@@ -365,12 +391,12 @@ export function MobileSidebar({
                               className={cn(
                                 "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] outline-none transition-colors",
                                 isSubActive
-                                  ? "bg-[color-mix(in_oklab,var(--jv-steel)_30%,transparent)] text-[#B0CEE2]"
-                                  : "text-[var(--jv-text-faint)] hover:bg-[color-mix(in_oklab,var(--jv-steel)_14%,transparent)] hover:text-[#B0CEE2]",
+                                  ? "bg-[color-mix(in_oklab,var(--jv-cobalt)_8%,transparent)] text-[var(--jv-cobalt)]"
+                                  : "text-[var(--jv-text-faint)] hover:bg-[color-mix(in_oklab,var(--jv-cobalt)_5%,transparent)] hover:text-[var(--jv-cobalt)]",
                               )}
                             >
                               <SubIcon
-                                className={cn("h-3.5 w-3.5 shrink-0", isSubActive && "text-[#E95D2C]")}
+                                className={cn("h-3.5 w-3.5 shrink-0", isSubActive && "text-[var(--jv-cobalt)]")}
                                 aria-hidden
                               />
                               <span className="flex-1 text-left">{sub.label}</span>

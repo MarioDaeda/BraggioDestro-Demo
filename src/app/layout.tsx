@@ -19,7 +19,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "JARVIS — Piattaforma di Controllo",
+  title: "JARVIS · Piattaforma di controllo",
   description:
     "Cabina di controllo economica e operativa: liquidità, fisco, costi fissi, riunioni, postazioni e archivio video in un unico punto. Mockup interfaccia v1.",
   icons: {
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1A2730",
+  themeColor: "#F8FAFC",
 };
 
 export default function RootLayout({
@@ -37,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="it" className="dark">
+    <html lang="it">
       <body
         className={`${inter.variable} ${jetbrains.variable} ${spaceGrotesk.variable} font-sans antialiased`}
       >

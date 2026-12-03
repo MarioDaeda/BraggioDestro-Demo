@@ -15,13 +15,13 @@ export interface TopBarProps {
 */
 export function TopBar({ onOpenPalette, onOpenMenu }: TopBarProps) {
   return (
-    <header className="z-30 flex h-[60px] shrink-0 items-center border-b border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-bg)_92%,var(--jv-steel)_8%)] px-3 md:px-4">
+    <header className="z-30 flex h-[60px] shrink-0 items-center border-b border-[var(--jv-border)] bg-[var(--jv-surface)] px-3 md:px-4">
       {/* Menu di navigazione (solo mobile) */}
       <button
         type="button"
         onClick={onOpenMenu}
         aria-label="Apri la navigazione"
-        className="flex items-center rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-2 text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70 md:hidden"
+        className="flex items-center rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-2 text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[var(--jv-cobalt)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70 md:hidden"
       >
         <Menu className="h-4 w-4" aria-hidden />
       </button>
@@ -31,10 +31,10 @@ export function TopBar({ onOpenPalette, onOpenMenu }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenPalette}
-          className="group flex h-9 w-full max-w-[520px] items-center gap-2.5 rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-4 text-[13px] text-[var(--jv-text-faint)] outline-none transition-colors duration-200 hover:border-[#B0CEE2]/45 hover:bg-[color-mix(in_oklab,var(--jv-steel)_14%,transparent)] hover:text-[var(--jv-text-dim)] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
+          className="group flex h-9 w-full max-w-[520px] items-center gap-2.5 rounded-full border border-[var(--jv-border)] bg-[var(--jv-inset)] px-4 text-[13px] text-[var(--jv-text-faint)] outline-none transition-colors duration-200 hover:border-[var(--jv-cobalt)]/45 hover:bg-[color-mix(in_oklab,var(--jv-steel)_14%,transparent)] hover:text-[var(--jv-text-dim)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)]/70"
           aria-label="Apri la ricerca globale"
         >
-          <Search className="h-4 w-4 shrink-0 transition-colors group-hover:text-[#B0CEE2]" aria-hidden />
+          <Search className="h-4 w-4 shrink-0 transition-colors group-hover:text-[var(--jv-cobalt)]" aria-hidden />
           <span className="truncate">Cerca fatture, contatti, video, sezioni…</span>
           <kbd className="jv-num ml-auto flex shrink-0 items-center gap-0.5 rounded border border-[var(--jv-border)] bg-[var(--jv-panel-2)] px-1.5 py-0.5 text-[10px] text-[var(--jv-text-dim)]">
             <Command className="h-2.5 w-2.5" aria-hidden />K
@@ -42,15 +42,6 @@ export function TopBar({ onOpenPalette, onOpenMenu }: TopBarProps) {
         </button>
       </div>
 
-      {/* Ricerca compatta su mobile (icona, al posto della barra centrata) */}
-      <button
-        type="button"
-        onClick={onOpenPalette}
-        aria-label="Apri ricerca globale"
-        className="flex items-center rounded-lg border border-[var(--jv-border)] bg-[var(--jv-inset)] p-2 text-[var(--jv-text-dim)] outline-none hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70 sm:hidden md:flex"
-      >
-        <Search className="h-4 w-4" aria-hidden />
-      </button>
     </header>
   );
 }

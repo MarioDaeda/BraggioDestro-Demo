@@ -24,11 +24,10 @@ import {
   Users,
   Video,
   Wallet,
-  ZoomIn,
-  ZoomOut,
   type LucideIcon,
 } from "lucide-react";
 import { JarvisCore } from "./jarvis-core";
+import { OrbitTravelers, useDrawOnSectors } from "./anime-primitives";
 import { NAV_TREE, NAV_PARENT_OF } from "@/lib/jarvis/data";
 import { fmtDate, fmtWeekday, greeting } from "@/lib/jarvis/format";
 import { cn } from "@/lib/utils";
@@ -61,8 +60,8 @@ const CX = 600;
 const CY = 380;
 const ASPECT = VBW / VBH;
 
-const OUTER = { rx: 560, ry: 344, band: 46, accent: "#A63E1B", hot: "#E95D2C", baseOpacity: 0.5 };
-const INNER = { rx: 412, ry: 228, band: 34, accent: "#E95D2C", hot: "#E95D2C", baseOpacity: 0.6 };
+const OUTER = { rx: 560, ry: 344, band: 46, accent: "#0B3B8C", hot: "#1D5CD6", active: "#051E4A", baseOpacity: 0.16 };
+const INNER = { rx: 412, ry: 228, band: 34, accent: "#1D5CD6", hot: "#0B3B8C", active: "#051E4A", baseOpacity: 0.2 };
 
 /* Profondità dei tre piani lungo l'asse Z (tunnel verso il nucleo) */
 const Z_OUTER = -28;
@@ -220,17 +219,17 @@ function SectorChip({
         /* La svuotatura dell'hover è gestita a livello di scena
            (onPointerLeave dell'ellisse): il chip non "perde" l'hover
            durante la parallasse, evitando lampeggi dell'anello interno. */
-        aria-label={`${sector.label}. ${sector.desc}.`}
+        aria-label={sector.desc ? `${sector.label}. ${sector.desc}.` : sector.label}
         aria-current={active ? "true" : undefined}
         className={cn(
-          "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#B0CEE2] sm:px-3 sm:py-1.5 sm:text-[11.5px]",
-          "shadow-[0_2px_10px_rgba(10,16,22,0.55)]",
+          "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt)] sm:px-3 sm:py-1.5 sm:text-[11.5px]",
+          "shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_16px_-10px_rgba(11,59,140,0.35)]",
           tone === "main" && "font-semibold tracking-wide",
           active
-            ? "border-[#E95D2C]/90 bg-[#1A2730] text-[#E95D2C]"
+            ? "jv-btn-primary border-[var(--jv-midnight)]"
             : hovered
-              ? "border-[#B0CEE2]/80 bg-[#1A2730] text-[#B0CEE2]"
-              : "border-[#B0CEE2]/35 bg-[#1A2730] text-[#B0CEE2]/85 hover:border-[#B0CEE2]/70 hover:text-[#B0CEE2]",
+              ? "border-[var(--jv-cobalt)] bg-[var(--jv-surface)] text-[var(--jv-cobalt)]"
+              : "border-[var(--jv-chrome)] bg-[var(--jv-surface)] text-[var(--jv-ink)] hover:border-[var(--jv-cobalt)]/60 hover:text-[var(--jv-cobalt)]",
         )}
         animate={{ scale: hovered ? 1.08 : 1 }}
         transition={{ type: "spring", stiffness: 320, damping: 20 }}
@@ -242,8 +241,8 @@ function SectorChip({
             className={cn(
               "jv-num rounded-full px-1.5 py-px text-[9.5px] leading-4",
               sector.badgeTone === "attenzione"
-                ? "bg-[var(--jv-orange-soft)] text-[#E95D2C]"
-                : "bg-[color-mix(in_oklab,var(--jv-steel)_40%,transparent)] text-[var(--jv-text-dim)]",
+                ? "bg-[var(--jv-orange-soft)] text-[var(--jv-amber-ink)]"
+                : "bg-[var(--jv-slate)] text-[var(--jv-text-dim)]",
             )}
           >
             {sector.badge}
@@ -290,6 +289,14 @@ function RingLayer({
   const spin = (duration: number) =>
     reduce ? {} : { duration, repeat: Infinity, ease: "linear" as const };
 
+  /* Anime.js: le bande dei settori si disegnano all'apertura dell'anello
+     (l'anello interno più in fretta, perché compare al passaggio del mouse). */
+  const svgRef = useRef<SVGSVGElement>(null);
+  useDrawOnSectors(svgRef, {
+    duration: spec.tone === "main" ? 1300 : 650,
+    delay: spec.entranceDelay * 1000,
+  });
+
   return (
     <motion.div
       className="pointer-events-none absolute inset-0"
@@ -301,9 +308,12 @@ function RingLayer({
         animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: spec.entranceDelay, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       >
-        <svg viewBox={`0 0 ${VBW} ${VBH}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        <svg ref={svgRef} viewBox={`0 0 ${VBW} ${VBH}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
           {/* traccia di fondo dell'anello */}
-          <ellipse cx={CX} cy={CY} rx={rx} ry={ry} fill="none" stroke="#45586C" strokeOpacity="0.1" strokeWidth={geom.band} />
+          <ellipse cx={CX} cy={CY} rx={rx} ry={ry} fill="none" stroke="#94A3B8" strokeOpacity="0.14" strokeWidth={geom.band} />
+          {/* filetti cobalto sui bordi della banda: finitura di precisione */}
+          <ellipse cx={CX} cy={CY} rx={rx + geom.band / 2} ry={ry + geom.band / 2} fill="none" stroke="#0B3B8C" strokeOpacity="0.32" strokeWidth="1" />
+          <ellipse cx={CX} cy={CY} rx={rx - geom.band / 2} ry={ry - geom.band / 2} fill="none" stroke="#0B3B8C" strokeOpacity="0.32" strokeWidth="1" />
 
           {/* decorazione: anello tratteggiato in controlrotazione */}
           <motion.g style={{ originX: `${CX}px`, originY: `${CY}px` }} animate={{ rotate: -360 }} transition={spin(88)}>
@@ -320,7 +330,7 @@ function RingLayer({
             />
           </motion.g>
           <motion.g style={{ originX: `${CX}px`, originY: `${CY}px` }} animate={{ rotate: 360 }} transition={spin(120)}>
-            <Ticks count={72} rx={rx - geom.band / 2 - 8} ry={ry - geom.band / 2 - 8} color="#B0CEE2" opacity={0.2} />
+            <Ticks count={72} rx={rx - geom.band / 2 - 8} ry={ry - geom.band / 2 - 8} color="#94A3B8" opacity={0.75} />
           </motion.g>
 
           {/* settori navigabili */}
@@ -332,7 +342,7 @@ function RingLayer({
                 key={s.id}
                 d={spec.paths[i]}
                 fill="none"
-                stroke={isActive ? geom.hot : geom.accent}
+                stroke={isActive ? geom.active : isHot ? geom.hot : geom.accent}
                 strokeWidth={geom.band}
                 strokeLinecap="butt"
                 pointerEvents="stroke"
@@ -340,13 +350,21 @@ function RingLayer({
                 onClick={() => onNavigate(s.id)}
                 onMouseEnter={() => onHover(s.id)}
                 style={{
-                  strokeOpacity: isActive ? 0.95 : isHot ? 0.8 : geom.baseOpacity,
-                  filter: isHot ? `drop-shadow(0 0 14px ${geom.hot}66)` : undefined,
+                  strokeOpacity: isActive ? 0.92 : isHot ? 0.5 : geom.baseOpacity,
+                  filter: isHot ? `drop-shadow(0 4px 10px ${geom.hot}40)` : undefined,
                 }}
                 aria-hidden
               />
             );
           })}
+
+          {/* Anime.js: due luci percorrono l'ellisse lungo il suo tracciato */}
+          <OrbitTravelers
+            d={ellipseArc(rx, ry, 0, 360)}
+            count={2}
+            duration={spec.tone === "main" ? 32000 : 22000}
+            color="#1D5CD6"
+          />
         </svg>
 
         {/* etichette dei settori (riconoscimento testuale, guida P0) */}
@@ -481,7 +499,6 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
   const outerBlurAmt = useTransform(depthSpring, [0, 1], [0, 5]);
   const outerBlur = useMotionTemplate`blur(${outerBlurAmt}px)`;
 
-  const depthPct = useTransform(depthSpring, (d) => Math.round(d * 100));
 
   /* La scena si attenua SOLO quando è aperta la scheda di una
      sottocategoria: a livello di macro area l'ellisse resta l'interfaccia
@@ -509,7 +526,7 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
       <div
         className="pointer-events-none absolute inset-0"
         aria-hidden
-        style={{ background: "radial-gradient(ellipse 62% 58% at 50% 46%, transparent 40%, rgba(26,39,48,0.55) 100%)" }}
+        style={{ background: "radial-gradient(ellipse 62% 58% at 50% 46%, transparent 40%, rgba(248,250,252,0.7) 100%)" }}
       />
 
       {/* scena 3D */}
@@ -605,8 +622,8 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
                   className={cn(
                     "jv-label mt-3 rounded-full border px-3 py-1 backdrop-blur-sm transition-colors duration-300",
                     dimmed
-                      ? "border-[var(--jv-border)] bg-[color-mix(in_oklab,#1A2730_60%,transparent)] opacity-60"
-                      : "border-[#B0CEE2]/40 bg-[color-mix(in_oklab,#1A2730_72%,transparent)] text-[#B0CEE2]",
+                      ? "border-[var(--jv-border)] bg-[color-mix(in_oklab,var(--jv-surface)_60%,transparent)] opacity-60"
+                      : "border-[var(--jv-cobalt)]/40 bg-[color-mix(in_oklab,var(--jv-surface)_72%,transparent)] text-[var(--jv-ink)]",
                   )}
                 >
                   {dimmed
@@ -629,55 +646,15 @@ export function OrbitalNav({ active, onNavigate, listening, onToggleListening, t
         animate={{ opacity: dimmed ? 0 : 1 }}
         transition={{ duration: 0.4 }}
       >
-        <p className="font-display text-[clamp(1.05rem,2vw,1.35rem)] font-bold leading-tight text-[#B0CEE2]">
-          {today ? greeting(today) : "Buongiorno"}, Mario
+        <p className="font-display text-[clamp(1.05rem,2vw,1.35rem)] font-bold leading-tight text-[var(--jv-ink)]">
+          {today ? greeting(today) : "Buongiorno"}, Luca
         </p>
         <p className="jv-label mt-1 hidden sm:block">
-          {today ? `${fmtWeekday(today)} ${fmtDate(today)} · ` : ""}
-          Click su un'area · apre le sottocategorie — riclicca · torna alle 4 aree
+          {today ? `${fmtWeekday(today)} ${fmtDate(today)}` : ""}
         </p>
       </motion.div>
 
-      {/* profondità + guida, alto-destra */}
-      <motion.div
-        className="absolute right-4 top-4 z-20 flex flex-col items-end gap-2 md:right-6 md:top-5"
-        animate={{ opacity: dimmed ? 0 : 1 }}
-        transition={{ duration: 0.4 }}
-        style={{ pointerEvents: dimmed ? "none" : "auto" }}
-      >
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--jv-border)] bg-[color-mix(in_oklab,#1A2730_72%,transparent)] px-2.5 py-1.5 backdrop-blur-sm">
-          <span className="jv-label">Profondità</span>
-          <span className="flex items-baseline gap-0.5">
-            <motion.span className="jv-num text-[13px] font-semibold tabular-nums text-[#B0CEE2]">
-              {depthPct}
-            </motion.span>
-            <span className="jv-num text-[10px] text-[var(--jv-text-faint)]">%</span>
-          </span>
-          <span className="mx-0.5 h-4 w-px bg-[var(--jv-border)]" aria-hidden />
-          <button
-            type="button"
-            onClick={() => nudgeDepth(-1)}
-            aria-label="Allontanati dal nucleo"
-            className="rounded p-1 text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
-          >
-            <ZoomOut className="h-3.5 w-3.5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => nudgeDepth(1)}
-            aria-label="Avvicinati al nucleo"
-            className="rounded p-1 text-[var(--jv-text-dim)] outline-none transition-colors hover:text-[#B0CEE2] focus-visible:ring-2 focus-visible:ring-[#B0CEE2]/70"
-          >
-            <ZoomIn className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
-        <p className="jv-label hidden !text-[9px] sm:block">
-          Rotella · esplora la profondità — click su un settore · entra
-        </p>
-      </motion.div>
 
-      {/* cornice HUD con tacche d'angolo */}
-      <div className="jv-corners pointer-events-none absolute inset-2 z-10 md:inset-3" aria-hidden />
     </div>
   );
 }

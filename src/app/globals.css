@@ -85,108 +85,116 @@
 }
 
 /*
-  ── JARVIS Design System ────────────────────────────────────────────────
-  Palette (unica fonte di verità):
-    1A2730  fondo navale profondo
-    424048  superficie neutra calda
-    45586C  acciaio strutturale (bordi, secondari)
-    B0CEE2  ghiaccio (testo, dati, primario)
-    A63E1B  ruggine (criticità, anello esterno del core)
-    E95D2C  arancio (allerta, azioni, anello medio del core)
-  Ogni tonalità derivata nasce via color-mix dalla palette esatta.
+  ── JARVIS Design System · Shelby Performance White & Cobalt ────────────
+  Bianco Artico = tela (~70%), Cobalto = identità (~15%), Carbon = struttura
+  (~12%), Argento = precisione, Ambra = segnale (mai dominante).
+    Superfici   F8FAFC sfondo · FFFFFF carte · E2E8F0 variazioni
+    Cobalto     0B3B8C profondo · 1D5CD6 elettrico · 051E4A midnight
+    Carbon      111317 testo/struttura · 242830 grafite satinata
+    Argento     94A3B8 spazzolato · CBD5E1 cromo chiaro
+    Ambra       F59E0B segnale · B45309 testo su bianco · FDE68A luce
+  I nomi --jv-ice/--jv-orange/--jv-rust restano come alias per i
+  componenti nati sulla palette scura: ora puntano a cobalto e ambra.
 ───────────────────────────────────────────────────────────────────────── */
 :root {
   --radius: 0.5rem;
 
-  /* Token grezzi della palette */
-  --jv-bg: #1a2730;
-  --jv-slate: #424048;
-  --jv-steel: #45586c;
-  --jv-ice: #b0cee2;
-  --jv-rust: #a63e1b;
-  --jv-orange: #e95d2c;
+  /* Token grezzi */
+  --jv-bg: #f8fafc;
+  --jv-surface: #ffffff;
+  --jv-slate: #e2e8f0;
+  --jv-steel: #94a3b8;
+  --jv-chrome: #cbd5e1;
+  --jv-cobalt: #0b3b8c;
+  --jv-cobalt-bright: #1d5cd6;
+  --jv-midnight: #051e4a;
+  --jv-ink: #111317;
+  --jv-graphite: #242830;
+  --jv-amber: #f59e0b;
+  --jv-amber-ink: #b45309;
+  --jv-amber-light: #fde68a;
 
-  /* Superfici derivate */
-  --jv-panel: color-mix(in oklab, var(--jv-bg) 92%, var(--jv-ice) 8%);
-  --jv-panel-2: color-mix(in oklab, var(--jv-bg) 86%, var(--jv-steel) 14%);
-  --jv-inset: color-mix(in oklab, var(--jv-bg) 80%, var(--jv-slate) 20%);
-  --jv-border: color-mix(in oklab, var(--jv-steel) 55%, transparent);
-  --jv-border-strong: color-mix(in oklab, var(--jv-steel) 85%, transparent);
-  --jv-text-dim: color-mix(in oklab, var(--jv-ice) 66%, var(--jv-bg) 34%);
-  --jv-text-faint: color-mix(in oklab, var(--jv-ice) 44%, var(--jv-bg) 56%);
-  --jv-orange-soft: color-mix(in oklab, var(--jv-orange) 16%, transparent);
-  --jv-rust-soft: color-mix(in oklab, var(--jv-rust) 22%, transparent);
-  --jv-ice-soft: color-mix(in oklab, var(--jv-ice) 12%, transparent);
+  /* Alias legacy */
+  --jv-ice: var(--jv-cobalt);
+  --jv-orange: var(--jv-amber);
+  --jv-rust: var(--jv-amber-ink);
 
-  /* Variabili shadcn/ui su palette JARVIS (tema scuro permanente) */
+  /* Superfici derivate: rialzate = bianco, incassate = grigio freddo */
+  --jv-panel: var(--jv-surface);
+  --jv-panel-2: color-mix(in oklab, var(--jv-surface) 55%, var(--jv-slate) 45%);
+  --jv-inset: color-mix(in oklab, var(--jv-bg) 55%, var(--jv-slate) 45%);
+  --jv-border: color-mix(in oklab, var(--jv-chrome) 85%, transparent);
+  --jv-border-strong: var(--jv-steel);
+  --jv-text-dim: #475569;
+  --jv-text-faint: #64748b;
+  --jv-orange-soft: color-mix(in oklab, var(--jv-amber) 16%, transparent);
+  --jv-rust-soft: color-mix(in oklab, var(--jv-amber) 14%, transparent);
+  --jv-ice-soft: color-mix(in oklab, var(--jv-cobalt) 8%, transparent);
+
+  /* Variabili shadcn/ui */
   --background: var(--jv-bg);
-  --foreground: var(--jv-ice);
-  --card: var(--jv-panel);
-  --card-foreground: var(--jv-ice);
-  --popover: color-mix(in oklab, var(--jv-bg) 88%, var(--jv-slate) 12%);
-  --popover-foreground: var(--jv-ice);
-  --primary: var(--jv-ice);
-  --primary-foreground: var(--jv-bg);
-  --secondary: color-mix(in oklab, var(--jv-bg) 76%, var(--jv-steel) 24%);
-  --secondary-foreground: var(--jv-ice);
-  --muted: color-mix(in oklab, var(--jv-bg) 82%, var(--jv-slate) 18%);
+  --foreground: var(--jv-ink);
+  --card: var(--jv-surface);
+  --card-foreground: var(--jv-ink);
+  --popover: var(--jv-surface);
+  --popover-foreground: var(--jv-ink);
+  --primary: var(--jv-cobalt);
+  --primary-foreground: #ffffff;
+  --secondary: var(--jv-slate);
+  --secondary-foreground: var(--jv-ink);
+  --muted: var(--jv-inset);
   --muted-foreground: var(--jv-text-dim);
-  --accent: color-mix(in oklab, var(--jv-bg) 70%, var(--jv-steel) 30%);
-  --accent-foreground: var(--jv-ice);
-  --destructive: var(--jv-orange);
+  --accent: color-mix(in oklab, var(--jv-cobalt) 7%, var(--jv-surface));
+  --accent-foreground: var(--jv-cobalt);
+  --destructive: var(--jv-amber-ink);
   --border: var(--jv-border);
-  --input: var(--jv-border-strong);
-  --ring: var(--jv-ice);
-  --chart-1: var(--jv-ice);
-  --chart-2: var(--jv-orange);
+  --input: var(--jv-chrome);
+  --ring: var(--jv-cobalt-bright);
+  --chart-1: var(--jv-cobalt);
+  --chart-2: var(--jv-cobalt-bright);
   --chart-3: var(--jv-steel);
-  --chart-4: var(--jv-rust);
-  --chart-5: var(--jv-slate);
-  --sidebar: color-mix(in oklab, var(--jv-bg) 94%, var(--jv-slate) 6%);
-  --sidebar-foreground: var(--jv-ice);
-  --sidebar-primary: var(--jv-ice);
-  --sidebar-primary-foreground: var(--jv-bg);
-  --sidebar-accent: color-mix(in oklab, var(--jv-bg) 72%, var(--jv-steel) 28%);
-  --sidebar-accent-foreground: var(--jv-ice);
+  --chart-4: var(--jv-graphite);
+  --chart-5: var(--jv-amber);
+  --sidebar: var(--jv-surface);
+  --sidebar-foreground: var(--jv-ink);
+  --sidebar-primary: var(--jv-cobalt);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in oklab, var(--jv-cobalt) 7%, var(--jv-surface));
+  --sidebar-accent-foreground: var(--jv-cobalt);
   --sidebar-border: var(--jv-border);
-  --sidebar-ring: var(--jv-ice);
+  --sidebar-ring: var(--jv-cobalt-bright);
 
-  /* Sistema grafici Bklit */
-  --chart-positive: var(--jv-ice);
-  --chart-negative: var(--jv-orange);
+  /* Sistema grafici Bklit: palette cobalto con neutri freddi */
+  --chart-positive: var(--jv-cobalt);
+  --chart-negative: var(--jv-amber-ink);
   --chart-background: transparent;
-  --chart-foreground: var(--jv-ice);
+  --chart-foreground: var(--jv-ink);
   --chart-foreground-muted: var(--jv-text-faint);
-  --chart-line-primary: var(--jv-ice);
-  --chart-line-secondary: var(--jv-orange);
+  --chart-line-primary: var(--jv-cobalt-bright);
+  --chart-line-secondary: var(--jv-steel);
   --chart-crosshair: var(--jv-steel);
-  --chart-grid: color-mix(in oklab, var(--jv-steel) 30%, transparent);
+  --chart-grid: color-mix(in oklab, var(--jv-chrome) 70%, transparent);
   --chart-brush-border: var(--chart-grid);
-  --chart-tooltip-background: var(--popover);
-  --chart-tooltip-foreground: var(--jv-ice);
-  --chart-tooltip-muted: var(--jv-text-dim);
-  --chart-marker-background: var(--jv-panel-2);
-  --chart-marker-border: var(--jv-border-strong);
-  --chart-marker-foreground: var(--jv-ice);
+  --chart-tooltip-background: var(--jv-ink);
+  --chart-tooltip-foreground: var(--jv-bg);
+  --chart-tooltip-muted: var(--jv-chrome);
+  --chart-marker-background: var(--jv-surface);
+  --chart-marker-border: var(--jv-chrome);
+  --chart-marker-foreground: var(--jv-ink);
   --chart-label: var(--jv-text-dim);
-  --chart-scale-mix: var(--jv-bg);
-  --chart-scale-01: color-mix(in oklab, var(--jv-steel) 40%, transparent);
-  --chart-scale-02: color-mix(in oklab, var(--jv-ice) 30%, var(--jv-scale-mix));
-  --chart-scale-03: color-mix(in oklab, var(--jv-ice) 55%, var(--jv-scale-mix));
-  --chart-scale-04: color-mix(in oklab, var(--jv-ice) 78%, var(--jv-scale-mix));
-  --chart-scale-05: var(--jv-ice);
-  --chart-scale-pattern-color: color-mix(in oklab, var(--jv-steel) 60%, transparent);
-  --chart-indicator-color: var(--jv-ice);
-  --chart-indicator-secondary-color: var(--jv-bg);
-  --chart-marker-badge-background: var(--jv-ice);
-  --chart-marker-badge-foreground: var(--jv-bg);
-  --chart-segment-background: color-mix(in oklab, var(--jv-steel) 12%, transparent);
-  --chart-segment-line: color-mix(in oklab, var(--jv-steel) 35%, transparent);
-}
-
-.dark {
-  --background: var(--jv-bg);
-  --foreground: var(--jv-ice);
+  --chart-scale-mix: var(--jv-surface);
+  --chart-scale-01: color-mix(in oklab, var(--jv-slate) 70%, transparent);
+  --chart-scale-02: color-mix(in oklab, var(--jv-cobalt-bright) 30%, var(--chart-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--jv-cobalt-bright) 55%, var(--chart-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--jv-cobalt) 80%, var(--chart-scale-mix));
+  --chart-scale-05: var(--jv-midnight);
+  --chart-scale-pattern-color: color-mix(in oklab, var(--jv-steel) 50%, transparent);
+  --chart-indicator-color: var(--jv-cobalt);
+  --chart-indicator-secondary-color: var(--jv-surface);
+  --chart-marker-badge-background: var(--jv-cobalt);
+  --chart-marker-badge-foreground: #ffffff;
+  --chart-segment-background: color-mix(in oklab, var(--jv-cobalt) 6%, transparent);
+  --chart-segment-line: color-mix(in oklab, var(--jv-cobalt) 22%, transparent);
 }
 
 @layer base {
@@ -194,7 +202,7 @@
     @apply border-border outline-ring/50;
   }
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     @apply bg-background text-foreground;
@@ -202,51 +210,61 @@
     letter-spacing: 0.01em;
   }
   ::selection {
-    background: color-mix(in oklab, var(--jv-orange) 70%, transparent);
-    color: #fff;
+    background: color-mix(in oklab, var(--jv-cobalt-bright) 28%, transparent);
+    color: var(--jv-ink);
   }
 }
 
 /* ── Scrollbar tecnica ─────────────────────────────────────────────── */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--jv-steel) transparent;
+  scrollbar-color: var(--jv-chrome) transparent;
 }
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--jv-steel) 70%, transparent);
+  background: var(--jv-chrome);
   border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--jv-steel);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* ── Reticolo HUD di fondo ─────────────────────────────────────────── */
+/* ── Reticolo tecnico di fondo (argento, appena percettibile) ─────── */
 .jv-grid-bg {
   background-image:
-    linear-gradient(color-mix(in oklab, var(--jv-steel) 9%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--jv-steel) 9%, transparent) 1px, transparent 1px);
+    linear-gradient(color-mix(in oklab, var(--jv-steel) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--jv-steel) 14%, transparent) 1px, transparent 1px);
   background-size: 44px 44px;
   background-position: center;
   mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 100%);
 }
 
-/* ── Pannello tecnico con bordo strutturato ────────────────────────── */
+/* ── Superficie rialzata: bianco perlato con riflesso freddo ──────── */
 .jv-panel {
   position: relative;
   background:
-    linear-gradient(180deg, color-mix(in oklab, var(--jv-ice) 3%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in oklab, var(--jv-cobalt-bright) 4%, transparent), transparent 46%),
     var(--card);
   border: 1px solid var(--jv-border);
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--jv-ice) 5%, transparent),
-    0 12px 32px -20px rgb(0 0 0 / 0.55);
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgb(15 23 42 / 0.05),
+    0 14px 30px -22px rgb(11 59 140 / 0.35);
 }
 
-/* Tacche HUD agli angoli (attive solo con .jv-corners) */
+/* ── Sezione di pannello: titolo e contenuto, niente scheda ───────── */
+.jv-section {
+  position: relative;
+  padding-top: 0.6rem;
+}
+
+/* Tacche tecniche agli angoli (attive solo con .jv-corners) */
 .jv-corners::before,
 .jv-corners::after {
   content: "";
@@ -254,24 +272,70 @@
   width: 14px;
   height: 14px;
   pointer-events: none;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 .jv-corners::before {
   top: -1px;
   left: -1px;
-  border-top: 1px solid var(--jv-ice);
-  border-left: 1px solid var(--jv-ice);
+  border-top: 1px solid var(--jv-cobalt);
+  border-left: 1px solid var(--jv-cobalt);
 }
 .jv-corners::after {
   bottom: -1px;
   right: -1px;
-  border-bottom: 1px solid var(--jv-ice);
-  border-right: 1px solid var(--jv-ice);
+  border-bottom: 1px solid var(--jv-cobalt);
+  border-right: 1px solid var(--jv-cobalt);
+}
+
+/* ── Doppia striscia da corsa Shelby ──────────────────────────────────
+   Due bande cobalto separate da un canale bianco stretto, più un filetto
+   sottile. --u scala l'intero motivo (default 1px). */
+.jv-stripe,
+.jv-stripe-v {
+  --u: 1px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.jv-stripe {
+  height: calc(var(--u) * 11);
+  width: 100%;
+  background: linear-gradient(
+    180deg,
+    var(--jv-cobalt-bright) 0 calc(var(--u) * 1),
+    transparent calc(var(--u) * 1) calc(var(--u) * 3),
+    var(--jv-cobalt) calc(var(--u) * 3) calc(var(--u) * 6),
+    transparent calc(var(--u) * 6) calc(var(--u) * 8),
+    var(--jv-midnight) calc(var(--u) * 8) calc(var(--u) * 11)
+  );
+}
+.jv-stripe-v {
+  width: calc(var(--u) * 11);
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--jv-cobalt-bright) 0 calc(var(--u) * 1),
+    transparent calc(var(--u) * 1) calc(var(--u) * 3),
+    var(--jv-cobalt) calc(var(--u) * 3) calc(var(--u) * 6),
+    transparent calc(var(--u) * 6) calc(var(--u) * 8),
+    var(--jv-midnight) calc(var(--u) * 8) calc(var(--u) * 11)
+  );
+}
+
+/* ── Azione primaria: cobalto metallico con riflesso direzionale ──── */
+.jv-btn-primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--jv-cobalt-bright) 0%, var(--jv-cobalt) 52%, var(--jv-midnight) 130%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(5 30 74 / 0.35);
+}
+.jv-btn-primary:hover {
+  background: linear-gradient(135deg, #2f6fe0 0%, var(--jv-cobalt-bright) 52%, var(--jv-cobalt) 130%);
 }
 
 /* ── Settori della navigazione orbitale ───────────────────────────── */
-/* Arco cliccabile: transizioni morbide di luminosità e glow (Motion
-   gestisce il resto; qui solo feedback di hover/focus sull'SVG). */
+/* Arco cliccabile: transizioni morbide di luminosità (Motion gestisce il
+   resto; qui solo feedback di hover/focus sull'SVG). */
 .jv-arc {
   cursor: pointer;
   transition: stroke-opacity 0.25s ease, filter 0.25s ease;
@@ -280,10 +344,9 @@
 
 /* ── Tipografia dati ───────────────────────────────────────────────── */
 .jv-label {
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  font-weight: 500;
   color: var(--jv-text-faint);
 }
 .jv-num {
@@ -292,13 +355,13 @@
   letter-spacing: -0.01em;
 }
 
-/* ── Glow del core ─────────────────────────────────────────────────── */
+/* ── Alone del nucleo: perla e azzurro ghiaccio, ambra appena accennata */
 .jv-core-glow {
   background: radial-gradient(
     circle,
-    color-mix(in oklab, var(--jv-ice) 26%, transparent) 0%,
-    color-mix(in oklab, var(--jv-orange) 14%, transparent) 34%,
-    color-mix(in oklab, var(--jv-rust) 10%, transparent) 55%,
+    color-mix(in oklab, var(--jv-cobalt-bright) 22%, transparent) 0%,
+    color-mix(in oklab, var(--jv-cobalt-bright) 10%, transparent) 38%,
+    color-mix(in oklab, var(--jv-amber) 5%, transparent) 58%,
     transparent 72%
   );
 }
