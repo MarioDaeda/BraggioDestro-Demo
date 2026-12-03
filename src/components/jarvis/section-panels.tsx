@@ -23,7 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FinanceWidget } from "./finance-widget";
-import { VideoWidget } from "./video-widget";
+import { VideoArchive } from "./video-archive";
 import { listItemMotion } from "./motion-primitives";
 import {
   NAV_TREE,
@@ -117,7 +117,7 @@ export const SECTION_META: Record<string, { label: string; group: string; icon: 
     label: "Archivio video",
     group: "Riunioni",
     icon: Film,
-    desc: "Pipeline Faster-Whisper sul NAS: trascrizione, catalogazione AI, pubblicazione.",
+    desc: "Guarda le registrazioni, leggi le trascrizioni e commenta taggando i colleghi. Lo stato della pipeline sul NAS è nella scheda Pipeline.",
   },
   /* Sottocategorie — Progetti */
   "monitor-braggio": {
@@ -201,7 +201,7 @@ export function SectionContent({
       content = <MeetingNotesPanel tags={tags} />;
       break;
     case "archivio-video":
-      content = <VideoWidget />;
+      content = <VideoArchive />;
       break;
     /* Progetti */
     case "monitor-braggio":

@@ -1,0 +1,1093 @@
+"use client";
+
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import {
+  Captions,
+  ChevronDown,
+  Clock,
+  Gauge,
+  Maximize2,
+  MessageSquarePlus,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Search,
+  SkipBack,
+  SkipForward,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { PERIMETER_TAGS } from "@/lib/jarvis/data";
+import {
+  ARCHIVE_VIDEOS,
+  CURRENT_USER_ID,
+  MENTION_SPLIT,
+  STAGE_LABEL,
+  TEAM,
+  fmtClock,
+  memberById,
+  memberByMention,
+  mentionedIds,
+  type ArchiveComment,
+  type ArchiveVideo,
+  type TeamMember,
+} from "@/lib/jarvis/video-archive-data";
+import { cn } from "@/lib/utils";
+import { VideoWidget } from "./video-widget";
+
+/*
+  ── Archivio video (stile YouTube/Vimeo) ────────────────────────────────
+  · Lettore con play/pausa, ±10 s, video precedente/successivo, barra di
+    avanzamento con i capitoli, velocità, sottotitoli e schermo intero.
+    Tastiera sul lettore: Spazio = play/pausa, ←/→ = ∓5 s, J/L = ∓10 s.
+  · Sotto il video: trascrizione sincronizzata (si segue, si cerca, un clic
+    porta a quel punto), commenti con risposte e menzioni (@) dei colleghi,
+    capitoli.
+  · Accanto: gli altri video. La scheda "Pipeline NAS" conserva lo stato
+    dell'elaborazione (storage, catalogazione, coda YouTube).
+  Le registrazioni sono simulate (vedi video-archive-data.ts).
+*/
+
+const RATES = [0.75, 1, 1.25, 1.5, 2] as const;
+const SPEAK_WINDOW = 14; /* secondi in cui un intervento resta "in corso" */
+
+/* ── Avatar ─────────────────────────────────────────────────────────── */
+
+function PersonAvatar({ member, size = 32 }: { member: TeamMember; size?: number }) {
+  const initials = member.name
+    .split(" ")
+    .map((p) => p[0])
+    .join("");
+  return (
+    <span
+      aria-hidden
+      className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
+      style={{ width: size, height: size, background: member.color, fontSize: size * 0.38 }}
+    >
+      {initials}
+    </span>
+  );
+}
+
+/* ── Testo con menzioni evidenziate ─────────────────────────────────── */
+
+function MentionText({ text }: { text: string }) {
+  const parts = text.split(MENTION_SPLIT);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (i % 2 === 0) return <Fragment key={i}>{part}</Fragment>;
+        const member = memberByMention(part);
+        return (
+          <span
+            key={i}
+            title={member ? `${member.name}, ${member.role}` : undefined}
+            className="rounded bg-[var(--jv-ice-soft)] px-1 py-px font-medium text-[var(--jv-cobalt)]"
+          >
+            @{part}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/* ── Scena simulata della registrazione ─────────────────────────────── */
+
+function Equalizer({ active }: { active: boolean }) {
+  return (
+    <span className="flex h-3.5 items-end gap-[2px]" aria-hidden>
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="w-[3px] rounded-full bg-[var(--jv-amber)]"
+          animate={active ? { height: [4, 14, 6, 12, 4] } : { height: 4 }}
+          transition={active ? { duration: 0.9, repeat: Infinity, delay: i * 0.15 } : { duration: 0.2 }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Caption({ caption }: { caption: { speaker: TeamMember; text: string } | null }) {
+  if (!caption) return null;
+  return (
+    <p className="absolute inset-x-6 bottom-3 mx-auto w-fit max-w-[90%] rounded-md bg-black/75 px-3 py-1.5 text-center text-[12.5px] leading-snug text-white">
+      <span className="mr-1.5 font-semibold text-[var(--jv-amber-light)]">{caption.speaker.name.split(" ")[0]}:</span>
+      {caption.text}
+    </p>
+  );
+}
+
+function PausedBadge() {
+  return (
+    <span className="pointer-events-none absolute flex h-14 w-14 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+      <Play className="ml-0.5 h-6 w-6" aria-hidden />
+    </span>
+  );
+}
+
+/* Registrazione vera: <video> pilotato dal WatchView (tempo, pausa, velocità). */
+function RealStage({
+  video,
+  videoRef,
+  caption,
+  paused,
+  onToggle,
+  onTime,
+  onMeta,
+  onPlayState,
+}: {
+  video: ArchiveVideo;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  caption: { speaker: TeamMember; text: string } | null;
+  paused: boolean;
+  onToggle: () => void;
+  onTime: (t: number) => void;
+  onMeta: (duration: number) => void;
+  onPlayState: (playing: boolean) => void;
+}) {
+  const [portrait, setPortrait] = useState(false);
+  return (
+    <div
+      className={cn(
+        "fullscreen-fill relative flex w-full cursor-pointer select-none items-center justify-center overflow-hidden bg-black",
+        /* video verticale (telefono): più alto che largo, centrato */
+        portrait ? "h-[min(70vh,640px)]" : "aspect-video",
+      )}
+      onClick={onToggle}
+    >
+      <video
+        ref={videoRef}
+        src={video.src}
+        poster={video.poster}
+        playsInline
+        preload="metadata"
+        className="h-full w-full object-contain"
+        onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget;
+          if (v.videoWidth && v.videoHeight) setPortrait(v.videoHeight > v.videoWidth);
+          onMeta(v.duration);
+        }}
+        onPlay={() => onPlayState(true)}
+        onPause={() => onPlayState(false)}
+        onEnded={() => onPlayState(false)}
+      />
+      <Caption caption={caption} />
+      {paused && <PausedBadge />}
+    </div>
+  );
+}
+
+function CallStage({
+  video,
+  speakerId,
+  playing,
+  caption,
+  onToggle,
+  paused,
+}: {
+  video: ArchiveVideo;
+  speakerId: string | null;
+  playing: boolean;
+  caption: { speaker: TeamMember; text: string } | null;
+  onToggle: () => void;
+  paused: boolean;
+}) {
+  const cols = Math.min(video.speakers.length, 3);
+  return (
+    <div
+      className="relative flex aspect-video w-full cursor-pointer select-none items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#051E4A_0%,#0B3B8C_62%,#1D5CD6_130%)] fullscreen-fill"
+      onClick={onToggle}
+    >
+      <div
+        className="grid w-[86%] gap-3"
+        style={{ gridTemplateColumns: `repeat(${Math.max(cols, 1)}, minmax(0, 1fr))` }}
+      >
+        {video.speakers.map((id) => {
+          const m = memberById(id);
+          const speaking = speakerId === id;
+          return (
+            <div
+              key={id}
+              className={cn(
+                "relative flex aspect-[4/3] flex-col items-center justify-center rounded-lg bg-white/10 transition-shadow duration-300",
+                speaking ? "shadow-[0_0_0_2px_var(--jv-amber)]" : "shadow-[0_0_0_1px_rgba(255,255,255,0.12)]",
+              )}
+            >
+              <PersonAvatar member={m} size={46} />
+              <span className="absolute bottom-1.5 left-2 flex items-center gap-1.5 rounded bg-black/40 px-1.5 py-0.5 text-[10.5px] font-medium text-white">
+                {speaking && <Equalizer active={playing} />}
+                {m.name}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <span className="absolute left-3 top-2.5 rounded bg-black/35 px-2 py-0.5 text-[10.5px] font-medium text-white/90">
+        Registrazione · {video.source}
+      </span>
+      <span className="absolute right-3 top-2.5 rounded bg-black/35 px-2 py-0.5 text-[10px] text-white/70">
+        Anteprima simulata
+      </span>
+
+      <Caption caption={caption} />
+      {paused && <PausedBadge />}
+    </div>
+  );
+}
+
+/* ── Composer di commenti con menzioni (@) ──────────────────────────── */
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+function Composer({
+  autoFocus,
+  placeholder,
+  anchor,
+  onClearAnchor,
+  onSubmit,
+  onCancel,
+  submitLabel = "Commenta",
+}: {
+  autoFocus?: boolean;
+  placeholder: string;
+  anchor?: number | null;
+  onClearAnchor?: () => void;
+  onSubmit: (text: string) => void;
+  onCancel?: () => void;
+  submitLabel?: string;
+}) {
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState<{ start: number; q: string } | null>(null);
+  const [hi, setHi] = useState(0);
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  const matches = useMemo(() => {
+    if (!query) return [];
+    const q = fold(query.q);
+    return TEAM.filter((m) => fold(m.name).split(" ").some((w) => w.startsWith(q)) || fold(m.name).startsWith(q));
+  }, [query]);
+
+  /* Rileva "@parola" subito prima del cursore. */
+  const detect = (value: string, caret: number) => {
+    const m = /(^|\s)@(\p{L}*)$/u.exec(value.slice(0, caret));
+    if (m) {
+      setQuery({ start: caret - m[2].length - 1, q: m[2] });
+      setHi(0);
+    } else {
+      setQuery(null);
+    }
+  };
+
+  const insert = (member: TeamMember) => {
+    if (!query) return;
+    const el = ref.current;
+    const caret = el?.selectionStart ?? text.length;
+    const next = `${text.slice(0, query.start)}@${member.name} ${text.slice(caret)}`;
+    const pos = query.start + member.name.length + 2;
+    setText(next);
+    setQuery(null);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(pos, pos);
+    });
+  };
+
+  const submit = () => {
+    const clean = text.trim();
+    if (!clean) return;
+    onSubmit(clean);
+    setText("");
+    setQuery(null);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (query && matches.length > 0) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setHi((h) => (h + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        insert(matches[hi]);
+        return;
+      }
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation(); /* niente chiusura della finestra mentre si scrive */
+      if (query) setQuery(null);
+      return;
+    }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  return (
+    <div className="relative flex flex-col gap-2">
+      <Textarea
+        ref={ref}
+        autoFocus={autoFocus}
+        value={text}
+        rows={2}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => {
+          setText(e.target.value);
+          detect(e.target.value, e.target.selectionStart);
+        }}
+        onKeyDown={onKeyDown}
+        onClick={(e) => detect(text, e.currentTarget.selectionStart)}
+        className="min-h-[64px] resize-none text-[13px]"
+      />
+
+      {query && matches.length > 0 && (
+        <ul
+          role="listbox"
+          aria-label="Colleghi da menzionare"
+          className="absolute left-0 top-full z-30 mt-1 w-64 overflow-hidden rounded-lg border border-[var(--jv-border)] bg-[var(--jv-surface)] p-1 shadow-[0_12px_32px_rgba(15,23,42,0.18)]"
+        >
+          {matches.map((m, i) => (
+            <li key={m.id} role="option" aria-selected={i === hi}>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault(); /* il textarea non perde il fuoco */
+                  insert(m);
+                }}
+                onMouseEnter={() => setHi(i)}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none",
+                  i === hi ? "bg-[var(--jv-ice-soft)]" : "hover:bg-[var(--jv-inset)]",
+                )}
+              >
+                <PersonAvatar member={m} size={24} />
+                <span className="min-w-0">
+                  <span className="block truncate text-[12.5px] font-medium text-[var(--jv-ink)]">{m.name}</span>
+                  <span className="block truncate text-[11px] text-[var(--jv-text-faint)]">{m.role}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {anchor != null && onClearAnchor && (
+          <button
+            type="button"
+            onClick={onClearAnchor}
+            title="Togli l'aggancio al minuto"
+            className="jv-num flex items-center gap-1 rounded-full bg-[var(--jv-ice-soft)] px-2 py-1 text-[11px] font-medium text-[var(--jv-cobalt)] outline-none hover:bg-[var(--jv-slate)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60"
+          >
+            <Clock className="h-3 w-3" aria-hidden />
+            al minuto {fmtClock(anchor)} ✕
+          </button>
+        )}
+        <span className="jv-label hidden sm:inline">Scrivi @ per taggare un collega · Ctrl+Invio per inviare</span>
+        <div className="ml-auto flex gap-2">
+          {onCancel && (
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="text-[12px]">
+              Annulla
+            </Button>
+          )}
+          <Button type="button" size="sm" disabled={!text.trim()} onClick={submit} className="text-[12px]">
+            {submitLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Commenti ───────────────────────────────────────────────────────── */
+
+function CommentItem({
+  comment,
+  isReply,
+  onSeek,
+  onReply,
+}: {
+  comment: ArchiveComment;
+  isReply?: boolean;
+  onSeek: (t: number) => void;
+  onReply?: (text: string) => void;
+}) {
+  const author = memberById(comment.authorId);
+  const [replying, setReplying] = useState(false);
+  return (
+    <li className="flex gap-2.5">
+      <PersonAvatar member={author} size={isReply ? 26 : 32} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[12.5px]">
+          <span className="font-semibold text-[var(--jv-ink)]">{author.name}</span>
+          <span className="text-[11px] text-[var(--jv-text-faint)]">{author.role}</span>
+          <span className="text-[11px] text-[var(--jv-text-faint)]">· {comment.when}</span>
+        </p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--jv-ink)]">
+          {comment.at != null && (
+            <button
+              type="button"
+              onClick={() => onSeek(comment.at!)}
+              title="Vai a questo punto del video"
+              className="jv-num mr-1.5 rounded bg-[var(--jv-ice-soft)] px-1.5 py-px text-[11.5px] font-medium text-[var(--jv-cobalt)] outline-none hover:bg-[var(--jv-slate)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60"
+            >
+              {fmtClock(comment.at)}
+            </button>
+          )}
+          <MentionText text={comment.text} />
+        </p>
+        {onReply && !replying && (
+          <button
+            type="button"
+            onClick={() => setReplying(true)}
+            className="mt-1 text-[11.5px] font-medium text-[var(--jv-text-dim)] outline-none hover:text-[var(--jv-cobalt)] focus-visible:underline"
+          >
+            Rispondi
+          </button>
+        )}
+        {replying && onReply && (
+          <div className="mt-2">
+            <Composer
+              autoFocus
+              placeholder={`Rispondi a ${author.name.split(" ")[0]}`}
+              submitLabel="Rispondi"
+              onCancel={() => setReplying(false)}
+              onSubmit={(t) => {
+                onReply(t);
+                setReplying(false);
+              }}
+            />
+          </div>
+        )}
+        {comment.replies.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-3 border-l border-[var(--jv-border)] pl-3">
+            {comment.replies.map((r) => (
+              <CommentItem key={r.id} comment={r} isReply onSeek={onSeek} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/* ── Vista di un video ──────────────────────────────────────────────── */
+
+function WatchView({
+  video,
+  comments,
+  onComments,
+  onPrev,
+  onNext,
+  hasPrev,
+  hasNext,
+}: {
+  video: ArchiveVideo;
+  comments: ArchiveComment[];
+  onComments: (next: ArchiveComment[]) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  hasPrev: boolean;
+  hasNext: boolean;
+}) {
+  const { toast } = useToast();
+  const hasSrc = !!video.src;
+  /* Con un file vero la durata la dice il file, non i metadati. */
+  const [realDuration, setRealDuration] = useState<number | null>(null);
+  const duration = realDuration ?? video.duration;
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState<number>(1);
+  const [cc, setCc] = useState(true);
+  const [fs, setFs] = useState(false);
+  const [tab, setTab] = useState("trascrizione");
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [follow, setFollow] = useState(true);
+
+  const timeRef = useRef(0);
+  const mediaRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const seek = useCallback(
+    (t: number) => {
+      const n = Math.min(Math.max(t, 0), duration);
+      timeRef.current = n;
+      setTime(n);
+      if (mediaRef.current) mediaRef.current.currentTime = n;
+    },
+    [duration],
+  );
+
+  /* La velocità vale anche per il file vero. */
+  useEffect(() => {
+    if (mediaRef.current) mediaRef.current.playbackRate = rate;
+  }, [rate, hasSrc]);
+
+  /* Orologio della riproduzione simulata (solo senza file vero). */
+  useEffect(() => {
+    if (!playing || hasSrc) return;
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now();
+      const next = Math.min(duration, timeRef.current + ((now - last) / 1000) * rate);
+      last = now;
+      timeRef.current = next;
+      setTime(next);
+      if (next >= duration) setPlaying(false);
+    }, 200);
+    return () => clearInterval(id);
+  }, [playing, rate, duration, hasSrc]);
+
+  useEffect(() => {
+    const onChange = () => setFs(document.fullscreenElement === playerRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggle = useCallback(() => {
+    const el = mediaRef.current;
+    if (el) {
+      /* lo stato "playing" segue gli eventi play/pause del <video> */
+      if (el.paused) {
+        if (el.ended || el.currentTime >= duration - 0.05) seek(0);
+        void el.play().catch(() => setPlaying(false));
+      } else {
+        el.pause();
+      }
+      return;
+    }
+    if (timeRef.current >= duration) seek(0);
+    setPlaying((p) => !p);
+  }, [duration, seek]);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void playerRef.current?.requestFullscreen?.();
+  };
+
+  const onPlayerKey = (e: React.KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest("input,textarea,[role=slider],[role=menu]")) return;
+    const k = e.key.toLowerCase();
+    if (k === " " || k === "k") {
+      e.preventDefault();
+      toggle();
+    } else if (k === "arrowleft") {
+      e.preventDefault();
+      seek(timeRef.current - 5);
+    } else if (k === "arrowright") {
+      e.preventDefault();
+      seek(timeRef.current + 5);
+    } else if (k === "j") seek(timeRef.current - 10);
+    else if (k === "l") seek(timeRef.current + 10);
+  };
+
+  /* Intervento in corso e sottotitolo. */
+  const activeIdx = useMemo(() => {
+    let idx = -1;
+    video.transcript.forEach((s, i) => {
+      if (s.t <= time) idx = i;
+    });
+    return idx;
+  }, [video.transcript, time]);
+  const activeSeg = activeIdx >= 0 ? video.transcript[activeIdx] : null;
+  const speaking = activeSeg && time - activeSeg.t < SPEAK_WINDOW ? activeSeg : null;
+  const caption = cc && speaking ? { speaker: memberById(speaking.speaker), text: speaking.text } : null;
+
+  /* La trascrizione segue il video, senza far scorrere la finestra intera. */
+  useEffect(() => {
+    if (!follow || search || tab !== "trascrizione" || activeIdx < 0) return;
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(`[data-seg="${activeIdx}"]`);
+    if (!list || !row) return;
+    list.scrollTo({ top: row.offsetTop - list.clientHeight / 3, behavior: "smooth" });
+  }, [activeIdx, follow, search, tab]);
+
+  const filtered = useMemo(() => {
+    const q = fold(search.trim());
+    return video.transcript
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => !q || fold(s.text).includes(q) || fold(memberById(s.speaker).name).includes(q));
+  }, [video.transcript, search]);
+
+  const transcriptReach =
+    video.stage === "trascrizione" ? Math.round((video.progress / 100) * duration) : null;
+
+  /* ── commenti ── */
+  const addComment = (text: string, parentId?: string) => {
+    const c: ArchiveComment = {
+      id: `c-${Date.now().toString(36)}`,
+      authorId: CURRENT_USER_ID,
+      text,
+      at: parentId ? null : anchor,
+      when: "adesso",
+      replies: [],
+    };
+    onComments(
+      parentId ? comments.map((p) => (p.id === parentId ? { ...p, replies: [...p.replies, c] } : p)) : [c, ...comments],
+    );
+    if (!parentId) setAnchor(null);
+    const tagged = mentionedIds(text).filter((id) => id !== CURRENT_USER_ID);
+    if (tagged.length > 0) {
+      const names = tagged.map((id) => memberById(id).name).join(", ");
+      toast({
+        title: tagged.length === 1 ? `${names} è stato avvisato` : `Avvisati: ${names}`,
+        description: "Nel mockup la notifica è simulata. Sarà collegata alle menzioni negli sprint successivi.",
+      });
+    }
+  };
+
+  const commentCount = comments.reduce((n, c) => n + 1 + c.replies.length, 0);
+  const tagInfo = PERIMETER_TAGS.filter((t) => video.tags.includes(t.id));
+
+  return (
+    <div className="min-w-0">
+      {/* lettore */}
+      <div
+        ref={playerRef}
+        tabIndex={0}
+        role="group"
+        aria-label={`Lettore: ${video.title}`}
+        onKeyDown={onPlayerKey}
+        className={cn(
+          "overflow-hidden rounded-xl bg-[#051E4A] outline-none focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60",
+          fs && "flex h-full flex-col justify-center rounded-none [&_.fullscreen-fill]:aspect-auto [&_.fullscreen-fill]:h-auto [&_.fullscreen-fill]:min-h-0 [&_.fullscreen-fill]:flex-1",
+        )}
+      >
+        {hasSrc ? (
+          <RealStage
+            video={video}
+            videoRef={mediaRef}
+            caption={caption}
+            paused={!playing}
+            onToggle={toggle}
+            onTime={(t) => {
+              timeRef.current = t;
+              setTime(t);
+            }}
+            onMeta={(d) => Number.isFinite(d) && d > 0 && setRealDuration(d)}
+            onPlayState={setPlaying}
+          />
+        ) : (
+          <CallStage
+            video={video}
+            speakerId={speaking?.speaker ?? null}
+            playing={playing}
+            caption={caption}
+            onToggle={toggle}
+            paused={!playing}
+          />
+        )}
+
+        <div className="flex flex-col gap-1.5 bg-[#051E4A] px-3 pb-2 pt-2.5 text-white">
+          {/* avanzamento + capitoli */}
+          <div className="relative">
+            <Slider
+              value={[time]}
+              min={0}
+              max={duration}
+              step={duration < 120 ? 0.1 : 1}
+              onValueChange={([v]) => seek(v)}
+              aria-label="Posizione nel video"
+              className="[&_[data-slot=slider-range]]:bg-[var(--jv-cobalt-bright)] [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-white [&_[data-slot=slider-thumb]]:bg-white [&_[data-slot=slider-track]]:bg-white/25"
+            />
+            {video.chapters.map((c) =>
+              c.t > 0 ? (
+                <span
+                  key={c.t}
+                  aria-hidden
+                  title={c.title}
+                  className="pointer-events-none absolute top-1/2 h-2.5 w-[2px] -translate-y-1/2 bg-[#051E4A]"
+                  style={{ left: `${(c.t / duration) * 100}%` }}
+                />
+              ) : null,
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-0.5">
+            <PlayerButton label={playing ? "Pausa" : "Riproduci"} onClick={toggle}>
+              {playing ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
+            </PlayerButton>
+            <PlayerButton label="Video precedente" onClick={onPrev} disabled={!hasPrev}>
+              <SkipBack className="h-4 w-4" aria-hidden />
+            </PlayerButton>
+            <PlayerButton label="Indietro di 10 secondi" onClick={() => seek(timeRef.current - 10)}>
+              <RotateCcw className="h-4 w-4" aria-hidden />
+            </PlayerButton>
+            <PlayerButton label="Avanti di 10 secondi" onClick={() => seek(timeRef.current + 10)}>
+              <RotateCw className="h-4 w-4" aria-hidden />
+            </PlayerButton>
+            <PlayerButton label="Video successivo" onClick={onNext} disabled={!hasNext}>
+              <SkipForward className="h-4 w-4" aria-hidden />
+            </PlayerButton>
+            <span className="jv-num ml-2 text-[12px] text-white/85">
+              {fmtClock(time)} / {fmtClock(duration)}
+            </span>
+
+            <div className="ml-auto flex items-center gap-0.5">
+              <PlayerButton
+                label={cc ? "Nascondi i sottotitoli" : "Mostra i sottotitoli"}
+                onClick={() => setCc((v) => !v)}
+                pressed={cc}
+              >
+                <Captions className="h-4 w-4" aria-hidden />
+              </PlayerButton>
+              {/* un clic passa alla velocità successiva: funziona anche a schermo intero */}
+              <button
+                type="button"
+                aria-label={`Velocità di riproduzione: ${rate}×. Clic per cambiarla`}
+                title="Velocità di riproduzione"
+                onClick={() => setRate((r) => RATES[(RATES.indexOf(r as (typeof RATES)[number]) + 1) % RATES.length])}
+                className="flex h-8 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-white/85 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60"
+              >
+                <Gauge className="h-4 w-4" aria-hidden />
+                <span className="jv-num">{rate}×</span>
+              </button>
+              <PlayerButton label={fs ? "Esci dallo schermo intero" : "Schermo intero"} onClick={toggleFullscreen}>
+                {fs ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+              </PlayerButton>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* titolo e dati */}
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h3 className="font-display text-[18px] font-semibold leading-tight tracking-tight text-[var(--jv-ink)]">
+            {video.title}
+          </h3>
+          <p className="jv-label mt-1">
+            {video.date} · {fmtClock(video.duration)} · {video.source}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {tagInfo.map((t) => (
+            <span key={t.id} className="flex items-center gap-1.5 text-[12px] text-[var(--jv-text-dim)]">
+              <span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden />
+              {t.short}
+            </span>
+          ))}
+          {video.stage !== "pronto" && (
+            <Badge variant="secondary" className="text-[11px]">
+              {STAGE_LABEL[video.stage]}
+              {video.stage !== "coda" ? ` ${video.progress}%` : ""}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      {/* trascrizione · commenti · capitoli */}
+      <Tabs value={tab} onValueChange={setTab} className="mt-4">
+        <TabsList className="h-auto w-fit rounded-none bg-transparent p-0">
+          {[
+            ["trascrizione", "Trascrizione"],
+            ["commenti", `Commenti (${commentCount})`],
+            ["capitoli", "Capitoli"],
+          ].map(([v, label]) => (
+            <TabsTrigger
+              key={v}
+              value={v}
+              className="h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2 text-[13px] text-[var(--jv-text-dim)] shadow-none data-[state=active]:border-[var(--jv-cobalt)] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[var(--jv-cobalt)] data-[state=active]:shadow-none"
+            >
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <div className="-mt-2 border-t border-[var(--jv-border)]" aria-hidden />
+
+        <TabsContent value="trascrizione" className="pt-3">
+          {video.transcript.length === 0 ? (
+            <p className="rounded-md bg-[var(--jv-inset)] px-3 py-4 text-[13px] text-[var(--jv-text-dim)]">
+              La trascrizione non è ancora disponibile: il video è in coda sulla pipeline del NAS.
+            </p>
+          ) : (
+            <>
+              {transcriptReach != null && (
+                <p className="mb-2 rounded-md bg-[var(--jv-orange-soft)] px-3 py-2 text-[12.5px] text-[var(--jv-amber-ink)]">
+                  Trascrizione in corso ({video.progress}%): disponibile fino a {fmtClock(transcriptReach)}.
+                </p>
+              )}
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[180px] flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--jv-text-faint)]" aria-hidden />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cerca nella trascrizione"
+                    aria-label="Cerca nella trascrizione"
+                    className="h-8 pl-8 text-[12.5px]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={follow}
+                  onClick={() => setFollow((v) => !v)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1.5 text-[12px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60",
+                    follow
+                      ? "bg-[var(--jv-ice-soft)] text-[var(--jv-cobalt)]"
+                      : "text-[var(--jv-text-faint)] hover:bg-[var(--jv-inset)]",
+                  )}
+                >
+                  Segui il video
+                </button>
+              </div>
+              <ul ref={listRef} className="relative max-h-[320px] overflow-y-auto pr-1" aria-label="Trascrizione">
+                {filtered.length === 0 && (
+                  <li className="px-2 py-3 text-[13px] text-[var(--jv-text-dim)]">Nessun passaggio corrisponde alla ricerca.</li>
+                )}
+                {filtered.map(({ s, i }) => {
+                  const m = memberById(s.speaker);
+                  const active = i === activeIdx;
+                  return (
+                    <li
+                      key={i}
+                      data-seg={i}
+                      className={cn(
+                        "group flex gap-3 rounded-md px-2 py-2 transition-colors",
+                        active ? "bg-[var(--jv-ice-soft)]" : "hover:bg-[var(--jv-inset)]",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => seek(s.t)}
+                        title="Vai a questo punto"
+                        className="jv-num mt-px h-fit shrink-0 rounded px-1 py-0.5 text-[11.5px] font-medium text-[var(--jv-cobalt)] outline-none hover:bg-[var(--jv-slate)] focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60"
+                      >
+                        {fmtClock(s.t)}
+                      </button>
+                      <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-[var(--jv-ink)]">
+                        <span className="mr-1.5 font-semibold" style={{ color: m.color }}>
+                          {m.name.split(" ")[0]}
+                        </span>
+                        {s.text}
+                      </p>
+                      <button
+                        type="button"
+                        aria-label={`Commenta il minuto ${fmtClock(s.t)}`}
+                        title="Commenta questo punto"
+                        onClick={() => {
+                          setAnchor(s.t);
+                          setTab("commenti");
+                        }}
+                        className="h-fit shrink-0 rounded p-1 text-[var(--jv-text-faint)] opacity-0 outline-none transition-opacity hover:bg-[var(--jv-slate)] hover:text-[var(--jv-cobalt)] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60 group-hover:opacity-100"
+                      >
+                        <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </TabsContent>
+
+        <TabsContent value="commenti" className="pt-3">
+          <div className="flex gap-2.5">
+            <PersonAvatar member={memberById(CURRENT_USER_ID)} />
+            <div className="min-w-0 flex-1">
+              <Composer
+                placeholder="Aggiungi un commento"
+                anchor={anchor ?? Math.floor(time)}
+                onClearAnchor={anchor != null ? () => setAnchor(null) : undefined}
+                onSubmit={(t) => addComment(t)}
+              />
+            </div>
+          </div>
+          {comments.length === 0 ? (
+            <p className="mt-4 text-[13px] text-[var(--jv-text-dim)]">
+              Nessun commento. Scrivi il primo e tagga un collega con @.
+            </p>
+          ) : (
+            <ul className="mt-5 flex flex-col gap-5">
+              {comments.map((c) => (
+                <CommentItem key={c.id} comment={c} onSeek={seek} onReply={(t) => addComment(t, c.id)} />
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+
+        <TabsContent value="capitoli" className="pt-3">
+          {video.chapters.length === 0 ? (
+            <p className="rounded-md bg-[var(--jv-inset)] px-3 py-4 text-[13px] text-[var(--jv-text-dim)]">
+              {video.stage === "catalogazione"
+                ? `Capitoli in preparazione: catalogazione AI al ${video.progress}%.`
+                : "I capitoli compariranno dopo la trascrizione e la catalogazione AI."}
+            </p>
+          ) : (
+            <ol className="flex flex-col gap-0.5">
+              {video.chapters.map((c, i) => {
+                const next = video.chapters[i + 1]?.t ?? duration;
+                const current = time >= c.t && time < next;
+                return (
+                  <li key={c.t}>
+                    <button
+                      type="button"
+                      onClick={() => seek(c.t)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60",
+                        current ? "bg-[var(--jv-ice-soft)]" : "hover:bg-[var(--jv-inset)]",
+                      )}
+                    >
+                      <span className="jv-num w-12 shrink-0 text-[11.5px] font-medium text-[var(--jv-cobalt)]">{fmtClock(c.t)}</span>
+                      <span className={cn("text-[13px]", current ? "font-semibold text-[var(--jv-ink)]" : "text-[var(--jv-ink)]")}>
+                        {c.title}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function PlayerButton({
+  label,
+  onClick,
+  disabled,
+  pressed,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  pressed?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "flex h-8 w-8 items-center justify-center rounded-md text-white/85 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-35",
+        pressed && "bg-white/15 text-white",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ── Archivio ───────────────────────────────────────────────────────── */
+
+export function VideoArchive() {
+  const [view, setView] = useState("video");
+  const [currentId, setCurrentId] = useState(ARCHIVE_VIDEOS[0].id);
+  /* I commenti vivono qui: passando da un video all'altro non si perdono. */
+  const [commentsById, setCommentsById] = useState<Record<string, ArchiveComment[]>>(() =>
+    Object.fromEntries(ARCHIVE_VIDEOS.map((v) => [v.id, v.comments])),
+  );
+
+  const index = ARCHIVE_VIDEOS.findIndex((v) => v.id === currentId);
+  const video = ARCHIVE_VIDEOS[index];
+
+  return (
+    <section aria-label="Archivio video: registrazioni, trascrizioni e commenti" className="@container">
+      <Tabs value={view} onValueChange={setView} className="gap-4">
+        <TabsList className="h-auto w-fit rounded-md bg-[var(--jv-inset)] p-1">
+          <TabsTrigger value="video" className="px-3 py-1.5 text-[12.5px]">
+            Video
+          </TabsTrigger>
+          <TabsTrigger value="pipeline" className="px-3 py-1.5 text-[12.5px]">
+            Pipeline NAS
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="video">
+          <div className="grid gap-5 @[820px]:grid-cols-[minmax(0,1fr)_250px]">
+            <WatchView
+              key={video.id}
+              video={video}
+              comments={commentsById[video.id] ?? []}
+              onComments={(next) => setCommentsById((prev) => ({ ...prev, [video.id]: next }))}
+              onPrev={() => setCurrentId(ARCHIVE_VIDEOS[index - 1].id)}
+              onNext={() => setCurrentId(ARCHIVE_VIDEOS[index + 1].id)}
+              hasPrev={index > 0}
+              hasNext={index < ARCHIVE_VIDEOS.length - 1}
+            />
+
+            <aside aria-label="Altri video" className="min-w-0">
+              <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[var(--jv-text-dim)]">
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                Archivio · {ARCHIVE_VIDEOS.length} video
+              </h3>
+              <ul className="flex flex-col gap-2 @[820px]:max-h-[620px] @[820px]:overflow-y-auto @[820px]:pr-1">
+                {ARCHIVE_VIDEOS.map((v) => {
+                  const n = (commentsById[v.id] ?? []).reduce((c, x) => c + 1 + x.replies.length, 0);
+                  const current = v.id === currentId;
+                  return (
+                    <li key={v.id}>
+                      <button
+                        type="button"
+                        onClick={() => setCurrentId(v.id)}
+                        aria-current={current ? "true" : undefined}
+                        className={cn(
+                          "flex w-full gap-2.5 rounded-lg p-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--jv-cobalt-bright)]/60",
+                          current ? "bg-[var(--jv-ice-soft)]" : "hover:bg-[var(--jv-inset)]",
+                        )}
+                      >
+                        <span className="relative flex aspect-video w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-[linear-gradient(135deg,#051E4A,#0B3B8C_70%,#1D5CD6_130%)]">
+                          {v.poster && (
+                            <img src={v.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                          )}
+                          <Play className="relative h-4 w-4 text-white/80 drop-shadow" aria-hidden />
+                          <span className="jv-num absolute bottom-1 right-1 rounded bg-black/65 px-1 py-px text-[10px] text-white">
+                            {fmtClock(v.duration)}
+                          </span>
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 text-[12.5px] font-medium leading-snug text-[var(--jv-ink)]">
+                            {v.title}
+                          </span>
+                          <span className="jv-label mt-0.5 block">
+                            {v.date}
+                            {n > 0 ? ` · ${n} commenti` : ""}
+                          </span>
+                          {v.stage !== "pronto" && (
+                            <span className="mt-0.5 block text-[11px] font-medium text-[var(--jv-amber-ink)]">
+                              {STAGE_LABEL[v.stage]}
+                              {v.stage !== "coda" ? ` ${v.progress}%` : ""}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </aside>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="pipeline">
+          <VideoWidget />
+        </TabsContent>
+      </Tabs>
+    </section>
+  );
+}
