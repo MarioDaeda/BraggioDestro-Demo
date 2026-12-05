@@ -219,6 +219,97 @@ export const UI_PROPOSALS: UiProposal[] = [
     ],
     createdAt: "2026-12-05",
   },
+  {
+    id: "v7-costellazione",
+    code: "V7",
+    title: "Costellazione Orb + Prompt (Home Snella)",
+    subtitle: "Ispirata al pin Pinterest 4945: Orb a sinistra, curve verso 4 rami, ispettore singolo a destra e palette Slate & Burnt Orange.",
+    author: "Lab · Pinterest",
+    status: "in-prova",
+    href: "/prove/v7-costellazione",
+    tags: ["Costellazione", "Slate & Orange", "Desktop + Telefono", "Home snella"],
+    demoScenes: ["overview", "finanza", "video", "assistente"],
+    strengths: [
+      "Massima pulizia visiva: un solo ramo ispezionato per volta + barra prompt unica.",
+      "Palette calda e distintiva lontana dal solito blu AI.",
+    ],
+    risks: [
+      "Solo schermata iniziale di test estetico/UX.",
+    ],
+    createdAt: "2026-12-05",
+  },
+  {
+    id: "v8-energy-flow",
+    code: "V8",
+    title: "Flusso NAS ZEUS-X + Prompt (Home Snella)",
+    subtitle: "Ispirata a ZEUS-X + AI Task Tracker: sorgenti (Telegram/Zoom/PDF) collegate a JARVIS verso le cartelle NAS, palette Navy & Ochre.",
+    author: "Lab · Pinterest",
+    status: "in-prova",
+    href: "/prove/v8-energy-flow",
+    tags: ["Energy Flow", "Navy & Ochre", "Desktop + Telefono", "Pipeline NAS"],
+    demoScenes: ["overview", "finanza", "video", "assistente"],
+    strengths: [
+      "Rende visibile immediatamente il lavoro agentico di smistamento verso il NAS.",
+    ],
+    risks: [
+      "Solo schermata iniziale di test estetico/UX.",
+    ],
+    createdAt: "2026-12-05",
+  },
+  {
+    id: "v9-cortex-command",
+    code: "V9",
+    title: "Cortex Command Flow (Home Snella)",
+    subtitle: "Ispirata al pin Cortex XSIAM: Ingressi → JARVIS Core → Automatizzate NAS vs Da confermare con approvazione 1-click.",
+    author: "Lab · Pinterest",
+    status: "in-prova",
+    href: "/prove/v9-cortex-command",
+    tags: ["Cortex Flow", "Carbon & Teal", "Desktop + Telefono", "Approva 1-click"],
+    demoScenes: ["overview", "finanza", "video", "assistente"],
+    strengths: [
+      "Racconta in 3 secondi cosa fa JARVIS in automatico e cosa aspetta conferma.",
+    ],
+    risks: [
+      "Solo schermata iniziale di test estetico/UX.",
+    ],
+    createdAt: "2026-12-05",
+  },
+  {
+    id: "v10-cy-focus",
+    code: "V10",
+    title: "CY-FOCUS Wireframe Core (Home Snella)",
+    subtitle: "Ispirata a CY-FOCUS: ossidiana + arancio bruciato, slim rail, sfera wireframe a punti SVG e switch Essenziale/Avanzata.",
+    author: "Lab · Pinterest",
+    status: "in-prova",
+    href: "/prove/v10-cy-focus",
+    tags: ["CY-FOCUS", "Ossidiana & Arancio", "Sfera Wireframe", "Desktop + Telefono"],
+    demoScenes: ["overview", "finanza", "video", "assistente"],
+    strengths: [
+      "Estetica di forte carattere e leggibilità alta sia su Desktop sia su Telefono.",
+    ],
+    risks: [
+      "Solo schermata iniziale di test estetico/UX.",
+    ],
+    createdAt: "2026-12-05",
+  },
+  {
+    id: "v11-ibrido-jarvis",
+    code: "V11",
+    title: "Cabina Lineare (Tab + Cortex + Zero-Rumore)",
+    subtitle: "Layout centrato ad alta leggibilità: barra tab 00..04 in testa, coda Cortex con Approva/Ignora e composer unificato.",
+    author: "Lab · Ibrido",
+    status: "candidata-demo",
+    href: "/prove/v11-ibrido-jarvis",
+    tags: ["Ibrido", "Arco 00..04", "Cortex Split", "CY-FOCUS", "Desktop + Telefono"],
+    demoScenes: ["overview", "finanza", "scadenze", "video", "assistente"],
+    strengths: [
+      "Sintesi più equilibrata tra navigazione a sottosezioni, conferma NAS e uso Desktop/Telefono.",
+    ],
+    risks: [
+      "Solo schermata iniziale: da collegare alle viste complete se scelta come vincitrice.",
+    ],
+    createdAt: "2026-12-05",
+  },
 ];
 
 export const STATUS_META: Record<
