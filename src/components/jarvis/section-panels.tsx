@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FinanceWidget } from "./finance-widget";
 import { VideoArchive } from "./video-archive";
+import { TrasferteKmPanel } from "./trasferte-km-panel";
 import { listItemMotion } from "./motion-primitives";
 import {
   NAV_TREE,
@@ -749,6 +750,7 @@ function ReimbursementsPanel({ tags }: { tags: TagId[] }) {
       <p className="jv-label mt-3 leading-relaxed">
         Le note spese arrivano da Telegram (foto + importo) e restano in attesa di conferma esplicita del Titolare.
       </p>
+      <TrasferteKmPanel />
     </section>
   );
 }

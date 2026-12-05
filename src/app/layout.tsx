@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { LabSwitcher } from "@/components/prove/lab-switcher";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -43,6 +45,9 @@ export default function RootLayout({
       >
         {children}
         <Toaster />
+        <Suspense fallback={null}>
+          <LabSwitcher />
+        </Suspense>
       </body>
     </html>
   );
